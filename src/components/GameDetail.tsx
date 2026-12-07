@@ -82,7 +82,6 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMat
           onDelete={
             editingMatch
               ? () => {
-                  if (!window.confirm('이 경기를 삭제할까요?')) return;
                   onDeleteMatch(editingMatch.id);
                   setEditing(null);
                 }
