@@ -24,7 +24,7 @@ export interface Activity {
   createdAt: string;
 }
 
-export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽'];
+export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장'];
 
 /** 예전에 쓰던 장소 이름과 지금 표시하는 이름. 저장된 기록은 바꾸지 않고 표시할 때 바꿔 읽는다. */
 const PLACE_ALIASES: Record<string, string> = {

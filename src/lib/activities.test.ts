@@ -34,13 +34,13 @@ describe('활동', () => {
   });
 
   it('장소 목록은 기본 장소 뒤에 기록한 장소를 중복 없이 붙인다', () => {
-    expect(knownPlaces(list)).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽', '친구네 체육관']);
+    expect(knownPlaces(list)).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장', '친구네 체육관']);
   });
 });
 
 describe('장소 이름', () => {
-  it('기본 장소는 수도클럽, REM², 에이원, 신원클럽', () => {
-    expect(DEFAULT_PLACES).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽']);
+  it('기본 장소는 수도클럽, REM², 에이원, 신원클럽, 집, 헬스장', () => {
+    expect(DEFAULT_PLACES).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장']);
   });
 
   it('예전 이름 REM2와 에이원민턴은 REM²와 에이원으로 표시한다', () => {
@@ -55,7 +55,7 @@ describe('장소 이름', () => {
       { id: 'a', date: '2026-12-01', type: 'game', place: 'REM2', createdAt: '' },
       { id: 'b', date: '2026-12-02', type: 'lesson', place: '에이원민턴', createdAt: '' },
     ] satisfies Activity[];
-    expect(knownPlaces(old)).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽']);
+    expect(knownPlaces(old)).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장']);
     expect(old.map((a) => a.place)).toEqual(['REM2', '에이원민턴']);
   });
 

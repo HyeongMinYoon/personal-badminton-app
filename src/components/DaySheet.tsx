@@ -15,8 +15,8 @@ interface Props {
   onClose: () => void;
 }
 
-/** 이번 작업에서 추가할 수 있는 종류. 대회와 훈련 입력은 해당 기능 작업에서 더한다. */
-const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson'];
+/** 날짜 패널에서 추가할 수 있는 종류. 대회 입력은 해당 기능 작업에서 더한다. */
+const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson', 'training'];
 
 type Step = { name: 'list' } | { name: 'place' } | { name: 'type'; place: string };
 
