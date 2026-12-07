@@ -25,7 +25,18 @@ export interface Activity {
   createdAt: string;
 }
 
-export const DEFAULT_PLACES = ['수도클럽', 'REM2', '에이원민턴'];
+export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽'];
+
+/** 예전에 쓰던 장소 이름과 지금 표시하는 이름. 저장된 기록은 바꾸지 않고 표시할 때 바꿔 읽는다. */
+const PLACE_ALIASES: Record<string, string> = {
+  REM2: 'REM²',
+  에이원민턴: '에이원',
+};
+
+/** 화면에 표시하고 새 기록에 저장할 장소 이름. 예전 이름은 지금 이름으로 바꾼다. */
+export function displayPlace(place: string): string {
+  return PLACE_ALIASES[place] ?? place;
+}
 
 export function isActivityType(v: unknown): v is ActivityType {
   return typeof v === 'string' && (ACTIVITY_TYPES as readonly string[]).includes(v);
@@ -36,7 +47,8 @@ export function createActivity(
   now: Date = new Date(),
 ): Activity {
   const id = `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  return { id, date: input.date, type: input.type, place: input.place, createdAt: now.toISOString() };
+  const place = input.place ? displayPlace(input.place) : null;
+  return { id, date: input.date, type: input.type, place, createdAt: now.toISOString() };
 }
 
 /** 해당 날짜의 활동을 만든 순서대로 돌려준다. */
@@ -56,11 +68,13 @@ export function typesByDate(list: readonly Activity[]): Map<ISODate, ActivityTyp
   return result;
 }
 
-/** 장소 선택 목록: 기본 장소 뒤에 지금까지 기록한 다른 장소를 붙인다. */
+/** 장소 선택 목록: 기본 장소 뒤에 지금까지 기록한 다른 장소를 붙인다. 예전 이름은 지금 이름으로 합친다. */
 export function knownPlaces(list: readonly Activity[]): string[] {
   const places = [...DEFAULT_PLACES];
   for (const a of list) {
-    if (a.place && !places.includes(a.place)) places.push(a.place);
+    if (!a.place) continue;
+    const place = displayPlace(a.place);
+    if (!places.includes(place)) places.push(place);
   }
   return places;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
+import { displayPlace, TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
 import { formatKoreanDate, type ISODate } from '../lib/date';
 import { ChevronLeft, Close } from './icons';
 
@@ -39,7 +39,7 @@ export function DaySheet({ date, activities, places, onAdd, onClose }: Props) {
 
   const submitCustomPlace = (e: FormEvent) => {
     e.preventDefault();
-    const place = customPlace.trim();
+    const place = displayPlace(customPlace.trim());
     if (place) setStep({ name: 'type', place });
   };
 
@@ -89,7 +89,7 @@ export function DaySheet({ date, activities, places, onAdd, onClose }: Props) {
                       <span className={`dot dot--${a.type}`} />
                       {TYPE_LABEL[a.type]}
                     </span>
-                    <span className="activity__place">{a.place ?? '장소 없음'}</span>
+                    <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
                   </li>
                 ))}
               </ul>

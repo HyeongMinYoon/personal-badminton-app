@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitiesOn, createActivity, knownPlaces, typesByDate, type Activity } from './activities';
+import { activitiesOn, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, typesByDate, type Activity } from './activities';
 
 const at = (date: string, type: Activity['type'], place: string | null, minute: number): Activity =>
   createActivity({ date, type, place }, new Date(Date.UTC(2026, 11, 10, 10, minute)));
@@ -27,6 +27,33 @@ describe('활동', () => {
   });
 
   it('장소 목록은 기본 장소 뒤에 기록한 장소를 중복 없이 붙인다', () => {
-    expect(knownPlaces(list)).toEqual(['수도클럽', 'REM2', '에이원민턴', '친구네 체육관']);
+    expect(knownPlaces(list)).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽', '친구네 체육관']);
+  });
+});
+
+describe('장소 이름', () => {
+  it('기본 장소는 수도클럽, REM², 에이원, 신원클럽', () => {
+    expect(DEFAULT_PLACES).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽']);
+  });
+
+  it('예전 이름 REM2와 에이원민턴은 REM²와 에이원으로 표시한다', () => {
+    expect(displayPlace('REM2')).toBe('REM²');
+    expect(displayPlace('에이원민턴')).toBe('에이원');
+    expect(displayPlace('수도클럽')).toBe('수도클럽');
+    expect(displayPlace('친구네 체육관')).toBe('친구네 체육관');
+  });
+
+  it('예전 이름으로 저장된 기록은 그대로 두고, 장소 목록에는 지금 이름 하나로 합친다', () => {
+    const old = [
+      { id: 'a', date: '2026-12-01', type: 'game', place: 'REM2', createdAt: '' },
+      { id: 'b', date: '2026-12-02', type: 'lesson', place: '에이원민턴', createdAt: '' },
+    ] satisfies Activity[];
+    expect(knownPlaces(old)).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽']);
+    expect(old.map((a) => a.place)).toEqual(['REM2', '에이원민턴']);
+  });
+
+  it('새 활동은 지금 이름으로 저장한다', () => {
+    expect(createActivity({ date: '2026-12-10', type: 'game', place: 'REM2' }).place).toBe('REM²');
+    expect(createActivity({ date: '2026-12-10', type: 'game', place: '신원클럽' }).place).toBe('신원클럽');
   });
 });
