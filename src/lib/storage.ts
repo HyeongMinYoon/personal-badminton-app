@@ -27,6 +27,8 @@ export interface AppData {
   basics: BasicCard[];
   /** 예시 기록을 한 번 넣었으면 true. 지운 뒤에도 남겨 다시 넣지 않는다. */
   sampleSeeded?: boolean;
+  /** 넣은 예시 기록의 판. 없으면 첫 판(1)이다. */
+  sampleVersion?: number;
   /** 미리 등록하는 사람을 한 번 넣었으면 true */
   rosterSeeded?: boolean;
 }
@@ -149,6 +151,7 @@ export function parseData(raw: string | null): AppData {
   // 표시는 true일 때만 뜻이 있다. 다른 값이 들어 있으면 넣지 않은 것으로 본다.
   if ('sampleSeeded' in o) data.sampleSeeded = o.sampleSeeded === true;
   if ('rosterSeeded' in o) data.rosterSeeded = o.rosterSeeded === true;
+  if (typeof o.sampleVersion !== 'number' || !Number.isFinite(o.sampleVersion)) delete data.sampleVersion;
   return data;
 }
 

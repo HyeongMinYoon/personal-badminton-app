@@ -17,7 +17,7 @@ import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { withRoster } from './lib/roster';
-import { hasSample, withoutSample, withSample } from './lib/sample';
+import { hasSample, refreshSample, withoutSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
@@ -26,12 +26,10 @@ import { setActivityNote } from './lib/training';
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     const loaded = loadData();
-    if (loaded.sampleSeeded && loaded.rosterSeeded) return loaded;
-    // 처음 열 때 한 번만 예시 기록과 미리 등록하는 사람을 넣는다. 저장에 실패해도 화면에는 보여준다.
-    let seeded = loaded;
-    if (!seeded.sampleSeeded) seeded = withSample(seeded);
-    if (!seeded.rosterSeeded) seeded = withRoster(seeded);
-    saveData(seeded);
+    // 처음 열 때 한 번만 미리 등록하는 사람과 예시 기록을 넣고, 예전 판의 예시 기록은 새 판으로 바꾼다.
+    // 예시 경기가 등록한 사람을 쓰므로 사람을 먼저 넣는다. 저장에 실패해도 화면에는 보여준다.
+    const seeded = refreshSample(loaded.rosterSeeded ? loaded : withRoster(loaded));
+    if (seeded !== loaded) saveData(seeded);
     return seeded;
   });
   const [saveFailed, setSaveFailed] = useState(false);

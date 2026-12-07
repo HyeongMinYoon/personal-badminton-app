@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseISODate } from './date';
 import { winnerScore } from './matches';
-import { hasSample, SAMPLE_PREFIX, sampleRecords, withoutSample, withSample } from './sample';
+import { rosterPeople, withRoster } from './roster';
+import { hasSample, refreshSample, SAMPLE_PREFIX, SAMPLE_VERSION, sampleRecords, withoutSample, withSample } from './sample';
 import { emptyData, parseData } from './storage';
 
 describe('예시 기록', () => {
@@ -17,10 +18,15 @@ describe('예시 기록', () => {
     expect(s.activities.filter((a) => a.date === '2026-12-19')).toHaveLength(2);
   });
 
-  it('id는 모두 예시 앞머리로 시작하고 겹치지 않는다', () => {
-    const ids = [...s.activities, ...s.matches, ...s.people, ...s.expenses, ...s.basics].map((r) => r.id);
+  it('id는 모두 예시 앞머리로 시작하고 겹치지 않으며, 사람은 수도클럽에 미리 등록한 사람을 쓴다', () => {
+    const ids = [...s.activities, ...s.matches, ...s.expenses, ...s.basics].map((r) => r.id);
     expect(ids.every((id) => id.startsWith(SAMPLE_PREFIX))).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
+    expect(s.people).toEqual(rosterPeople());
+    expect(s.people.some((p) => p.id.startsWith(SAMPLE_PREFIX))).toBe(false);
+    // 열 명 모두 한 번 이상 경기에 나온다.
+    const used = new Set(s.matches.flatMap((m) => [m.partnerId, ...m.opponentIds]));
+    expect(s.people.every((p) => used.has(p.id))).toBe(true);
   });
 
   it('경기는 게임 활동마다 3~5판이고, 점수와 선수가 규칙에 맞는다', () => {
@@ -62,7 +68,7 @@ describe('예시 기록 넣고 지우기', () => {
     ...emptyData(),
     startDate: '2025-08-21',
     activities: [{ id: 'a1', date: '2026-12-04', type: 'game' as const, place: '수도클럽', createdAt: '1' }],
-    people: [{ id: 'p-mine', name: '김민수', place: '수도클럽', createdAt: '1' }],
+    people: [{ id: 'p-mine', name: '수민', place: '수도클럽', createdAt: '1' }],
     basics: [{ id: 'b1', text: '내 카드', status: 'active' as const, createdAt: '1' }],
   };
 
@@ -70,6 +76,7 @@ describe('예시 기록 넣고 지우기', () => {
     const seeded = withSample(mine);
     const s = sampleRecords();
     expect(seeded.sampleSeeded).toBe(true);
+    expect(seeded.sampleVersion).toBe(SAMPLE_VERSION);
     expect(seeded.startDate).toBe('2025-08-21');
     expect(seeded.activities).toEqual([...mine.activities, ...s.activities]);
     expect(seeded.basics).toEqual([...mine.basics, ...s.basics]);
@@ -80,11 +87,11 @@ describe('예시 기록 넣고 지우기', () => {
 
   it('같은 장소에 같은 이름의 사람이 있으면 새로 만들지 않고 그 사람을 쓴다', () => {
     const seeded = withSample(mine);
-    expect(seeded.people.filter((p) => p.name === '김민수')).toEqual(mine.people);
-    expect(seeded.people).toHaveLength(6);
+    expect(seeded.people.filter((p) => p.name === '수민')).toEqual(mine.people);
+    expect(seeded.people).toHaveLength(10);
     const ids = new Set(seeded.people.map((p) => p.id));
     expect(seeded.matches.every((m) => [m.partnerId, ...m.opponentIds].every((id) => id === null || ids.has(id)))).toBe(true);
-    expect(seeded.matches.some((m) => m.partnerId === 'p-mine')).toBe(true);
+    expect(seeded.matches.some((m) => m.partnerId === 'p-mine' || m.opponentIds.includes('p-mine'))).toBe(true);
   });
 
   it('두 번 넣어도 늘어나지 않는다', () => {
@@ -94,11 +101,13 @@ describe('예시 기록 넣고 지우기', () => {
 
   it('지우면 직접 적은 기록만 남고, 표시는 남아 다시 넣지 않는다', () => {
     const cleared = withoutSample(withSample(mine));
-    expect(cleared).toEqual({ ...mine, sampleSeeded: true });
+    // 경기에 쓰려고 등록한 수도클럽 사람은 예시 기록이 아니므로 남는다.
+    const added = rosterPeople().filter((p) => p.name !== '수민');
+    expect(cleared).toEqual({ ...mine, people: [...mine.people, ...added], sampleSeeded: true, sampleVersion: SAMPLE_VERSION });
     expect(hasSample(cleared)).toBe(false);
   });
 
-  it('직접 적은 경기가 달린 예시 활동과 그 경기의 예시 사람은 남긴다', () => {
+  it('직접 적은 경기가 달린 예시 활동은 남긴다', () => {
     const seeded = withSample(emptyData());
     const game = seeded.activities.find((a) => a.type === 'game')!;
     const person = seeded.people[0];
@@ -106,8 +115,48 @@ describe('예시 기록 넣고 지우기', () => {
     const cleared = withoutSample({ ...seeded, matches: [...seeded.matches, myMatch] });
     expect(cleared.matches).toEqual([myMatch]);
     expect(cleared.activities).toEqual([game]);
-    expect(cleared.people).toEqual([person]);
+    expect(cleared.people).toEqual(rosterPeople());
     expect(cleared.expenses).toEqual([]);
     expect(cleared.basics).toEqual([]);
+  });
+});
+
+describe('앱을 열 때 예시 기록 맞추기', () => {
+  // 첫 판: 임의로 지은 이름의 예시 사람(sample-p…)과 그 사람이 나오는 예시 경기
+  const old = {
+    ...withRoster(emptyData()),
+    sampleSeeded: true,
+    activities: [
+      { id: 'sample-a2', date: '2026-12-02', type: 'game' as const, place: '수도클럽', createdAt: '1' },
+      { id: 'mine', date: '2026-12-04', type: 'lesson' as const, place: 'REM²', createdAt: '2' },
+    ],
+    people: [...rosterPeople(), { id: 'sample-p1', name: '김민수', place: '수도클럽', createdAt: '1' }],
+    matches: [{ id: 'sample-m1', activityId: 'sample-a2', result: 'win' as const, loserScore: 17, partnerId: 'sample-p1', opponentIds: [], createdAt: '1' }],
+    basics: [{ id: 'b-mine', text: '내 카드', status: 'active' as const, createdAt: '1' }],
+  };
+
+  it('한 번도 넣지 않았으면 넣는다', () => {
+    const seeded = refreshSample(withRoster(emptyData()));
+    expect(seeded.sampleSeeded).toBe(true);
+    expect(seeded.sampleVersion).toBe(SAMPLE_VERSION);
+    expect(seeded.people).toEqual(rosterPeople());
+    expect(seeded.matches.length).toBeGreaterThan(30);
+  });
+
+  it('예전 판의 예시 기록이 남아 있으면 새 판으로 바꾸고 직접 적은 기록은 둔다', () => {
+    const next = refreshSample(old);
+    expect(next.sampleVersion).toBe(SAMPLE_VERSION);
+    expect(next.people).toEqual(rosterPeople());
+    expect(next.matches).toEqual(sampleRecords().matches);
+    expect(next.matches.some((m) => m.partnerId?.startsWith(SAMPLE_PREFIX))).toBe(false);
+    expect(next.activities.filter((a) => !a.id.startsWith(SAMPLE_PREFIX))).toEqual([old.activities[1]]);
+    expect(next.basics[0]).toEqual(old.basics[0]);
+    // 한 번 바꾼 뒤에는 다시 바꾸지 않는다.
+    expect(refreshSample(next)).toBe(next);
+  });
+
+  it('예시 기록을 이미 지운 뒤라면 다시 넣지 않는다', () => {
+    const cleared = withoutSample(old);
+    expect(refreshSample(cleared)).toBe(cleared);
   });
 });
