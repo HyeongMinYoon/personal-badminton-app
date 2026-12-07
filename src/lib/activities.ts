@@ -1,4 +1,5 @@
 import type { ISODate } from './date';
+import type { GymEntry } from './gym';
 
 export const ACTIVITY_TYPES = ['game', 'lesson', 'tournament', 'training'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -22,8 +23,12 @@ export interface Activity {
   place: string | null;
   /** 만든 시각(ISO 8601). 같은 날 활동의 표시 순서에 쓴다. */
   createdAt: string;
-  /** 세부 내용(여러 줄). 훈련 활동에서 벽치기나 헬스 내용을 적는다. 적지 않았으면 없다. */
+  /** 세부 내용(여러 줄). 훈련 활동에서 헬스 내용 등을 적는다. 적지 않았으면 없다. */
   note?: string;
+  /** 집에서 한 훈련의 종목별 횟수. 키는 training.ts의 DrillKey다. 0회인 종목과 적지 않은 활동에는 없다. */
+  drills?: Partial<Record<'wall' | 'grip', number>>;
+  /** 헬스장에서 한 훈련의 종목 줄(종목, 횟수, 세트). 적지 않았으면 없다. */
+  gym?: GymEntry[];
 }
 
 export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장'];
@@ -37,6 +42,17 @@ const PLACE_ALIASES: Record<string, string> = {
 /** 화면에 표시하고 새 기록에 저장할 장소 이름. 예전 이름은 지금 이름으로 바꾼다. */
 export function displayPlace(place: string): string {
   return PLACE_ALIASES[place] ?? place;
+}
+
+/** 날짜 패널에서 추가할 수 있는 종류. 대회 입력은 해당 기능 작업에서 더한다. */
+const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson', 'training'];
+
+/** 훈련만 하는 장소. 게임과 레슨은 고를 수 없다. */
+const TRAINING_ONLY_PLACES = ['집', '헬스장'];
+
+/** 그 장소에서 추가할 수 있는 활동 종류. 집과 헬스장은 훈련뿐이다. */
+export function addableTypes(place: string): ActivityType[] {
+  return TRAINING_ONLY_PLACES.includes(displayPlace(place.trim())) ? ['training'] : ADDABLE_TYPES;
 }
 
 export function isActivityType(v: unknown): v is ActivityType {

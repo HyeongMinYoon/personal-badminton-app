@@ -21,7 +21,8 @@ import { hasSample, refreshSample, withoutSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
-import { setActivityNote } from './lib/training';
+import { addExercise, knownExercises, removeGymEntry, saveGymEntry, type GymEntryInput } from './lib/gym';
+import { setActivityDrills, setActivityNote, type DrillCounts } from './lib/training';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
@@ -106,8 +107,29 @@ export default function App() {
     update((d) => ({ ...d, matches: removeMatch(d.matches, matchId) }));
   };
 
-  const saveNote = (activityId: string, text: string) => {
-    update((d) => ({ ...d, activities: setActivityNote(d.activities, activityId, text) }));
+  // 훈련의 세부 내용을 저장한다. 집 훈련은 종목별 횟수(drills)도 함께 저장하고, 다른 장소는 글만 저장한다.
+  const saveTraining = (activityId: string, text: string, drills: DrillCounts | null) => {
+    update((d) => {
+      const activities = setActivityNote(d.activities, activityId, text);
+      return { ...d, activities: drills ? setActivityDrills(activities, activityId, drills) : activities };
+    });
+  };
+
+  // 헬스 종목 줄을 더하거나 고친다. 처음 쓰는 종목 이름은 고를 수 있는 목록에도 등록한다.
+  const saveGym = (activityId: string, entryId: string | null, input: GymEntryInput) => {
+    update((d) => ({
+      ...d,
+      exercises: addExercise(d.exercises, input.exercise),
+      activities: saveGymEntry(d.activities, activityId, entryId, input),
+    }));
+  };
+
+  const deleteGym = (activityId: string, entryId: string) => {
+    update((d) => ({ ...d, activities: removeGymEntry(d.activities, activityId, entryId) }));
+  };
+
+  const registerExercise = (name: string) => {
+    update((d) => ({ ...d, exercises: addExercise(d.exercises, name) }));
   };
 
   const registerPerson = (name: string, place: string | null) => {
@@ -213,7 +235,11 @@ export default function App() {
           <TrainingDetail
             key={openActivity.id}
             activity={openActivity}
-            onSave={(text) => saveNote(openActivity.id, text)}
+            onSave={(text, drills) => saveTraining(openActivity.id, text, drills)}
+            exercises={knownExercises(data.exercises, data.activities)}
+            onAddExercise={registerExercise}
+            onSaveEntry={(entryId, input) => saveGym(openActivity.id, entryId, input)}
+            onDeleteEntry={(entryId) => deleteGym(openActivity.id, entryId)}
             onBack={() => setOpenId(null)}
           />
         </main>

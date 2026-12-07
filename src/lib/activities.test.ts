@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitiesByDate, activitiesOn, activityYears, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, recordPlaces, type Activity } from './activities';
+import { addableTypes, activitiesByDate, activitiesOn, activityYears, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, recordPlaces, type Activity } from './activities';
 
 const at = (date: string, type: Activity['type'], place: string | null, minute: number): Activity =>
   createActivity({ date, type, place }, new Date(Date.UTC(2026, 11, 10, 10, minute)));
@@ -84,5 +84,14 @@ describe('기록 화면의 장소 목록', () => {
     expect(recordPlaces([at('2026-12-10', 'game', '에이원', 1)])).toEqual(DEFAULT_PLACES);
     const old: Activity = { id: 'x', date: '2026-12-10', type: 'lesson', place: '에이원민턴', createdAt: '1' };
     expect(recordPlaces([old])).toEqual(DEFAULT_PLACES);
+  });
+});
+
+describe('추가할 수 있는 종류', () => {
+  it('집과 헬스장은 훈련만, 그 밖의 장소는 게임·레슨·훈련', () => {
+    expect(addableTypes('집')).toEqual(['training']);
+    expect(addableTypes(' 헬스장 ')).toEqual(['training']);
+    expect(addableTypes('수도클럽')).toEqual(['game', 'lesson', 'training']);
+    expect(addableTypes('집 앞 체육관')).toEqual(['game', 'lesson', 'training']);
   });
 });
