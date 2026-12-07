@@ -36,9 +36,29 @@ export const Close = () => (
   </Icon>
 );
 
-export const Note = () => (
-  <Icon>
+export const CalendarIcon = () => (
+  <Icon size={22}>
+    <rect x="4" y="5" width="16" height="15" rx="2" />
+    <path d="M8 3v4M16 3v4M4 10h16" />
+  </Icon>
+);
+
+export const ListIcon = () => (
+  <Icon size={22}>
+    <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+  </Icon>
+);
+
+export const BasicsIcon = () => (
+  <Icon size={22}>
     <path d="M5 4h11l3 3v13H5z" />
     <path d="M9 10h6M9 14h6" />
+  </Icon>
+);
+
+export const CardIcon = () => (
+  <Icon size={22}>
+    <rect x="3" y="6" width="18" height="13" rx="2" />
+    <path d="M3 10h18M15 15h2" />
   </Icon>
 );

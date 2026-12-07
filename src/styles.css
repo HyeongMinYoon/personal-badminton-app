@@ -15,6 +15,8 @@
   --tournament-tint: rgba(217, 88, 59, 0.16);
   --training-tint: rgba(51, 63, 72, 0.12);
   --danger: #b3261e;
+  --holiday: #c62828;
+  --tabbar-h: 56px;
   --app-width: 480px;
 }
 
@@ -67,7 +69,8 @@ input:focus-visible,
   min-height: 100dvh;
   margin: 0 auto;
   padding-top: max(20px, env(safe-area-inset-top));
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  /* 하단 메뉴가 내용을 가리지 않도록 그 높이만큼 비운다. */
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -101,26 +104,8 @@ input:focus-visible,
   font-size: 16px;
 }
 
-.review-btn {
-  height: 48px;
-  padding: 0 12px 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-radius: 12px;
-  background: var(--panel);
-  font-size: 15px;
-  font-weight: 700;
-}
 
-.review-btn__label {
-  flex-grow: 1;
-}
 
-.review-btn__icon {
-  display: flex;
-  color: var(--ink-muted);
-}
 
 .alert {
   margin: 0;
@@ -199,6 +184,23 @@ input:focus-visible,
   font-weight: 700;
 }
 
+.calendar__viewport {
+  overflow: hidden;
+}
+
+/* 이전 달·현재 달·다음 달을 나란히 두고 가운데(현재 달)를 보여준다. 가로 위치는 Calendar.tsx가 바꾼다. */
+.calendar__track {
+  display: flex;
+  align-items: flex-start;
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+}
+
+.calendar__panel {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
 .calendar__weekdays,
 .calendar__grid {
   padding: 0 8px;
@@ -239,6 +241,14 @@ input:focus-visible,
 .day--out .day__num {
   font-weight: 400;
   color: var(--ink-out);
+}
+
+.day--red .day__num {
+  color: var(--holiday);
+}
+
+.day--out.day--red .day__num {
+  opacity: 0.6;
 }
 
 .day--today .day__num {
@@ -292,7 +302,7 @@ input:focus-visible,
 /* ── 날짜 패널 ── */
 .scrim {
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;
   background: rgba(0, 32, 91, 0.24);
 }
 
@@ -300,11 +310,12 @@ input:focus-visible,
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  /* 하단 메뉴 바로 위에 놓아 서로 겹치지 않게 한다. */
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   max-width: var(--app-width);
-  max-height: 80dvh;
+  max-height: 75dvh;
   margin: 0 auto;
-  padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 10px 20px 20px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -394,28 +405,67 @@ input:focus-visible,
   gap: 8px;
 }
 
-/* ── 복기 페이지(자리만 잡아 둠) ── */
-.page-head {
-  padding: 0 8px;
+
+
+
+/* ── 하단 메뉴 ── */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: var(--app-width);
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  background: var(--ground);
+}
+
+.tabbar__item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-}
-
-.page-head__title {
-  margin: 0;
-  font-size: 18px;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
   font-weight: 700;
+  color: var(--ink-out);
 }
 
-.page-note {
-  margin: 0;
+.tabbar__item--current {
+  color: var(--ink);
+}
+
+/* ── 본문을 아직 만들지 않은 메뉴 화면 ── */
+.page {
   padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.page__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+.page__note {
+  margin: 0;
   font-size: 14px;
+  line-height: 22px;
   color: var(--ink-muted);
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .calendar__viewport {
+    transition: height 200ms ease;
+  }
+
   .sheet {
     animation: sheet-in 180ms ease-out;
   }
