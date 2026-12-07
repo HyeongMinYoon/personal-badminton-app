@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
+import { formatKoreanDate, type ISODate } from '../lib/date';
+import { ChevronLeft, Close } from './icons';
+
+interface Props {
+  date: ISODate;
+  activities: Activity[];
+  places: string[];
+  onAdd: (place: string, type: ActivityType) => void;
+  onClose: () => void;
+}
+
+/** 이번 작업에서 추가할 수 있는 종류. 대회와 훈련 입력은 해당 기능 작업에서 더한다. */
+const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson'];
+
+type Step = { name: 'list' } | { name: 'place' } | { name: 'type'; place: string };
+
+/** 날짜를 눌렀을 때 화면 아래에서 열리는 패널: 그날의 활동 목록과 활동 추가. */
+export function DaySheet({ date, activities, places, onAdd, onClose }: Props) {
+  const [step, setStep] = useState<Step>({ name: 'list' });
+  const [customPlace, setCustomPlace] = useState('');
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // 패널이 열리거나 단계가 바뀌면 키보드와 화면 낭독기의 위치를 패널로 옮긴다.
+  // 눌렀던 버튼이 단계 전환으로 사라져도 초점이 패널 밖으로 빠지지 않는다.
+  useEffect(() => {
+    sheetRef.current?.focus();
+  }, [step.name]);
+
+  // 초점 위치와 관계없이 Esc로 닫는다.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const submitCustomPlace = (e: FormEvent) => {
+    e.preventDefault();
+    const place = customPlace.trim();
+    if (place) setStep({ name: 'type', place });
+  };
+
+  const title =
+    step.name === 'list' ? formatKoreanDate(date) : step.name === 'place' ? '장소 선택' : `${step.place} · 종류 선택`;
+
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div
+        ref={sheetRef}
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheet-title"
+        tabIndex={-1}
+      >
+        <div className="sheet__handle" />
+        <div className="sheet__head">
+          {step.name !== 'list' && (
+            <button
+              className="icon-btn sheet__back"
+              type="button"
+              aria-label="뒤로"
+              onClick={() => setStep(step.name === 'type' ? { name: 'place' } : { name: 'list' })}
+            >
+              <ChevronLeft />
+            </button>
+          )}
+          <h2 id="sheet-title" className="sheet__title">
+            {title}
+          </h2>
+          <button className="icon-btn sheet__close" type="button" aria-label="닫기" onClick={onClose}>
+            <Close />
+          </button>
+        </div>
+
+        {step.name === 'list' && (
+          <>
+            {activities.length === 0 ? (
+              <p className="sheet__empty">기록된 활동이 없습니다.</p>
+            ) : (
+              <ul className="sheet__list">
+                {activities.map((a) => (
+                  <li key={a.id} className={`activity activity--${a.type}`}>
+                    <span className="activity__type">
+                      <span className={`dot dot--${a.type}`} />
+                      {TYPE_LABEL[a.type]}
+                    </span>
+                    <span className="activity__place">{a.place ?? '장소 없음'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className="btn btn--primary btn--block" type="button" onClick={() => setStep({ name: 'place' })}>
+              + 활동 추가
+            </button>
+          </>
+        )}
+
+        {step.name === 'place' && (
+          <>
+            <div className="choices">
+              {places.map((p) => (
+                <button key={p} className="btn btn--tonal btn--choice" type="button" onClick={() => setStep({ name: 'type', place: p })}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            <form className="sheet__custom" onSubmit={submitCustomPlace}>
+              <label className="visually-hidden" htmlFor="custom-place">
+                다른 장소
+              </label>
+              <input
+                id="custom-place"
+                className="career__input"
+                type="text"
+                placeholder="다른 장소 입력"
+                maxLength={30}
+                value={customPlace}
+                onChange={(e) => setCustomPlace(e.target.value)}
+              />
+              <button className="btn btn--primary" type="submit" disabled={!customPlace.trim()}>
+                다음
+              </button>
+            </form>
+          </>
+        )}
+
+        {step.name === 'type' && (
+          <div className="choices">
+            {ADDABLE_TYPES.map((t) => (
+              <button
+                key={t}
+                className={`btn btn--choice activity--${t}`}
+                type="button"
+                onClick={() => {
+                  onAdd(step.place, t);
+                  setCustomPlace('');
+                  setStep({ name: 'list' });
+                }}
+              >
+                <span className={`dot dot--${t}`} />
+                {TYPE_LABEL[t]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

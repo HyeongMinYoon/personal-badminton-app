@@ -1,0 +1,454 @@
+/* 첫 화면 6안(일정 바) 스타일. 색은 흰 바탕 + 남색 글자, 활동 종류별 4색. */
+:root {
+  --ground: #ffffff;
+  --ink: #00205b;
+  --ink-muted: #475e89;
+  --ink-out: #5f7396;
+  --panel: #f2f6fb;
+  --rule: #e8ebf0;
+  --game: #407ec9;
+  --lesson: #1e8040;
+  --tournament: #d9583b;
+  --training: #333f48;
+  --game-tint: rgba(64, 126, 201, 0.16);
+  --lesson-tint: rgba(30, 128, 64, 0.14);
+  --tournament-tint: rgba(217, 88, 59, 0.16);
+  --training-tint: rgba(51, 63, 72, 0.12);
+  --danger: #b3261e;
+  --app-width: 480px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+.sheet:focus-visible {
+  outline: 2px solid var(--game);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app {
+  max-width: var(--app-width);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── 상단: 구력과 복기 보기 ── */
+.top {
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.career {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.career__count {
+  margin: 0;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 52px;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.career__meta {
+  min-height: 44px;
+  margin: -13px 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.career__form {
+  align-self: stretch;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.career__label {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.career__row {
+  display: flex;
+  gap: 8px;
+}
+
+.career__input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--ink-out);
+  border-radius: 12px;
+  background: var(--ground);
+  font-size: 16px;
+}
+
+.review-btn {
+  height: 48px;
+  padding: 0 12px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.review-btn__label {
+  flex-grow: 1;
+}
+
+.review-btn__icon {
+  display: flex;
+  color: var(--ink-muted);
+}
+
+.alert {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* ── 버튼 ── */
+.btn {
+  min-height: 48px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.btn--primary:disabled {
+  background: var(--rule);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.btn--tonal {
+  background: var(--panel);
+}
+
+.btn--block {
+  width: 100%;
+  min-height: 52px;
+}
+
+.btn--choice {
+  flex: 1 1 96px;
+  min-height: 56px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--ink-muted);
+}
+
+/* ── 달력 ── */
+.calendar__bar {
+  height: 48px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.calendar__weekdays,
+.calendar__grid {
+  padding: 0 8px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar__weekdays {
+  height: 24px;
+  align-items: center;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.day {
+  min-height: 84px;
+  padding: 4px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-top: 1px solid var(--rule);
+}
+
+.day__num {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.day--out .day__num {
+  font-weight: 400;
+  color: var(--ink-out);
+}
+
+.day--today .day__num {
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.day--selected {
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.bar {
+  align-self: stretch;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.bar .dot {
+  width: 5px;
+  height: 5px;
+}
+
+.dot--game { background: var(--game); }
+.dot--lesson { background: var(--lesson); }
+.dot--tournament { background: var(--tournament); }
+.dot--training { background: var(--training); }
+
+.bar--game, .activity--game { background: var(--game-tint); }
+.bar--lesson, .activity--lesson { background: var(--lesson-tint); }
+.bar--tournament, .activity--tournament { background: var(--tournament-tint); }
+.bar--training, .activity--training { background: var(--training-tint); }
+
+/* ── 날짜 패널 ── */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 32, 91, 0.24);
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: var(--app-width);
+  max-height: 80dvh;
+  margin: 0 auto;
+  padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 20px 20px 0 0;
+  background: var(--ground);
+  box-shadow: 0 -6px 24px rgba(0, 32, 91, 0.14);
+}
+
+.sheet__handle {
+  flex-shrink: 0;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+
+.sheet__head {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+.sheet__title {
+  flex-grow: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sheet__back {
+  margin-left: -12px;
+}
+
+.sheet__close {
+  margin-right: -12px;
+}
+
+.sheet__empty {
+  margin: 0;
+  padding: 12px 0 16px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.sheet__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.activity {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 12px;
+}
+
+.activity__type {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.activity__place {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sheet__custom {
+  display: flex;
+  gap: 8px;
+}
+
+/* ── 복기 페이지(자리만 잡아 둠) ── */
+.page-head {
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-head__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.page-note {
+  margin: 0;
+  padding: 0 20px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheet-in 180ms ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
