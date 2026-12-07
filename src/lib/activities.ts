@@ -1,4 +1,5 @@
 import type { ISODate } from './date';
+import type { GymEntry } from './gym';
 
 export const ACTIVITY_TYPES = ['game', 'lesson', 'tournament', 'training'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -22,9 +23,15 @@ export interface Activity {
   place: string | null;
   /** 만든 시각(ISO 8601). 같은 날 활동의 표시 순서에 쓴다. */
   createdAt: string;
+  /** 세부 내용(여러 줄). 훈련 활동에서 헬스 내용 등을 적는다. 적지 않았으면 없다. */
+  note?: string;
+  /** 집에서 한 훈련의 종목별 횟수. 키는 training.ts의 DrillKey다. 0회인 종목과 적지 않은 활동에는 없다. */
+  drills?: Partial<Record<'wall' | 'grip', number>>;
+  /** 헬스장에서 한 훈련의 종목 줄(종목, 횟수, 세트). 적지 않았으면 없다. */
+  gym?: GymEntry[];
 }
 
-export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽'];
+export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장'];
 
 /** 예전에 쓰던 장소 이름과 지금 표시하는 이름. 저장된 기록은 바꾸지 않고 표시할 때 바꿔 읽는다. */
 const PLACE_ALIASES: Record<string, string> = {
@@ -35,6 +42,17 @@ const PLACE_ALIASES: Record<string, string> = {
 /** 화면에 표시하고 새 기록에 저장할 장소 이름. 예전 이름은 지금 이름으로 바꾼다. */
 export function displayPlace(place: string): string {
   return PLACE_ALIASES[place] ?? place;
+}
+
+/** 날짜 패널에서 추가할 수 있는 종류. 대회 입력은 해당 기능 작업에서 더한다. */
+const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson', 'training'];
+
+/** 훈련만 하는 장소. 게임과 레슨은 고를 수 없다. */
+const TRAINING_ONLY_PLACES = ['집', '헬스장'];
+
+/** 그 장소에서 추가할 수 있는 활동 종류. 집과 헬스장은 훈련뿐이다. */
+export function addableTypes(place: string): ActivityType[] {
+  return TRAINING_ONLY_PLACES.includes(displayPlace(place.trim())) ? ['training'] : ADDABLE_TYPES;
 }
 
 export function isActivityType(v: unknown): v is ActivityType {
@@ -77,3 +95,32 @@ export function knownPlaces(list: readonly Activity[]): string[] {
   }
   return places;
 }
+
+/** 기록 화면의 장소 선택에서 빼는 장소. 에이원은 자주 가지 않고, 집과 헬스장에서는 경기를 하지 않는다. */
+const RECORD_HIDDEN_PLACES = ['에이원', ...TRAINING_ONLY_PLACES];
+
+/**
+ * 기록 화면의 장소 선택 목록. 장소 선택 목록(knownPlaces)과 같되,
+ * RECORD_HIDDEN_PLACES의 장소는 그곳에서 한 게임 활동이 있을 때만 넣는다.
+ * 기록 화면은 경기를 보여주므로 레슨이나 훈련만 한 장소는 넣지 않는다.
+ */
+export function recordPlaces(list: readonly Activity[]): string[] {
+  const played = new Set(list.filter((a) => a.type === 'game').map((a) => (a.place ? displayPlace(a.place) : '')));
+  return knownPlaces(list).filter((p) => !RECORD_HIDDEN_PLACES.includes(p) || played.has(p));
+}
+
+/**
+ * 기록 화면에서 고를 수 있는 연도(오름차순).
+ * 가장 이른 활동의 연도부터 가장 늦은 활동의 연도까지이며, 올해는 기록이 없어도 넣는다.
+ */
+export function activityYears(list: readonly Activity[], currentYear: number): number[] {
+  let first = currentYear;
+  let last = currentYear;
+  for (const a of list) {
+    const year = Number(a.date.slice(0, 4));
+    if (year < first) first = year;
+    if (year > last) last = year;
+  }
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+

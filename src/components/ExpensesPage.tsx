@@ -13,6 +13,7 @@ import {
   type ExpenseCategory,
   type ExpenseInput,
 } from '../lib/expenses';
+import { DeleteButton } from './DeleteButton';
 import { ChevronLeft, ChevronRight, Plus } from './icons';
 
 interface Props {
@@ -78,7 +79,6 @@ export function ExpensesPage({ expenses, today, onSave, onDelete }: Props) {
           onDelete={
             editing
               ? () => {
-                  if (!window.confirm('이 지출을 삭제할까요?')) return;
                   onDelete(editing.id);
                   back();
                 }
@@ -306,11 +306,7 @@ function ExpenseForm({
       <button className="btn btn--primary btn--block" type="submit" disabled={!ready}>
         저장
       </button>
-      {onDelete && (
-        <button className="btn btn--block btn--danger" type="button" onClick={onDelete}>
-          삭제
-        </button>
-      )}
+      {onDelete && <DeleteButton question="이 지출을 삭제할까요?" onConfirm={onDelete} />}
     </form>
   );
 }
