@@ -48,8 +48,10 @@ function parseMatch(v: unknown): Match | null {
   const m = v as Record<string, unknown>;
   if (typeof m.id !== 'string' || typeof m.activityId !== 'string' || !isMatchResult(m.result)) return null;
   if (typeof m.loserScore !== 'number' || !Number.isInteger(m.loserScore) || m.loserScore < 0) return null;
+  const partnerId = typeof m.partnerId === 'string' ? m.partnerId : null;
+  // 같은 사람이 파트너와 상대에 함께 있으면 화면에서 선택을 풀 수 없으므로 상대에서 뺀다.
   const opponentIds = Array.isArray(m.opponentIds)
-    ? m.opponentIds.filter((id): id is string => typeof id === 'string').slice(0, MAX_OPPONENTS)
+    ? [...new Set(m.opponentIds.filter((id): id is string => typeof id === 'string' && id !== partnerId))].slice(0, MAX_OPPONENTS)
     : [];
   return {
     ...m,
@@ -57,7 +59,7 @@ function parseMatch(v: unknown): Match | null {
     activityId: m.activityId,
     result: m.result,
     loserScore: m.loserScore,
-    partnerId: typeof m.partnerId === 'string' ? m.partnerId : null,
+    partnerId,
     opponentIds,
     createdAt: typeof m.createdAt === 'string' ? m.createdAt : '',
   };

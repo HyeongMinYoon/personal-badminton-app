@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import {
   MAX_OPPONENTS,
   parseLoserScore,
@@ -32,9 +32,21 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
   const [partnerId, setPartnerId] = useState<string | null>(match?.partnerId ?? null);
   const [opponentIds, setOpponentIds] = useState<string[]>(match?.opponentIds ?? []);
   const [newName, setNewName] = useState('');
+  const resultRefs = useRef<Partial<Record<MatchResult, HTMLButtonElement | null>>>({});
 
   const loserScore = parseLoserScore(score);
   const ready = result !== null && loserScore !== null;
+
+  // 라디오 묶음의 키보드 조작: 방향키로 승과 패를 오가며 고른다.
+  const onResultKey = (e: KeyboardEvent) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    // 지금 초점이 있는 쪽의 반대편을 고른다. 아직 고르지 않은 상태에서도 같은 규칙이다.
+    const focused = RESULTS.find((r) => resultRefs.current[r] === document.activeElement) ?? result;
+    const next: MatchResult = focused === 'win' ? 'loss' : 'win';
+    setResult(next);
+    resultRefs.current[next]?.focus();
+  };
 
   const toggleOpponent = (id: string) => {
     setOpponentIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(0, MAX_OPPONENTS)));
@@ -49,19 +61,25 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
 
   const save = () => {
     if (result === null || loserScore === null) return;
+    // 이름을 적어두고 추가를 누르지 않았어도 그 사람이 장소에 등록되도록 한다.
+    if (newName.trim()) onAddPerson(newName);
     onSave({ result, loserScore, partnerId, opponentIds });
   };
 
   return (
     <div className="match-form">
       <div className="match-form__row">
-        <div className="segmented" role="radiogroup" aria-label="내 팀 승패">
-          {RESULTS.map((r) => (
+        <div className="segmented" role="radiogroup" aria-label="내 팀 승패" onKeyDown={onResultKey}>
+          {RESULTS.map((r, i) => (
             <button
               key={r}
+              ref={(el) => {
+                resultRefs.current[r] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={result === r}
+              tabIndex={result === r || (result === null && i === 0) ? 0 : -1}
               className={`segmented__item segmented__item--${r}`}
               onClick={() => setResult(r)}
             >
@@ -93,8 +111,10 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
         )}
       </p>
 
-      <section className="players">
-        <h2 className="players__title">파트너</h2>
+      <section className="players" role="group" aria-labelledby="partner-title">
+        <h2 id="partner-title" className="players__title">
+          파트너
+        </h2>
         {people.length === 0 ? (
           <p className="players__empty">{placeLabel}에 등록한 사람이 없습니다. 아래에서 이름을 추가하세요.</p>
         ) : (
@@ -115,8 +135,8 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
         )}
       </section>
 
-      <section className="players">
-        <h2 className="players__title">
+      <section className="players" role="group" aria-labelledby="opponent-title">
+        <h2 id="opponent-title" className="players__title">
           상대 <span className="players__count">{opponentIds.length}/{MAX_OPPONENTS}</span>
         </h2>
         {people.length > 0 && (

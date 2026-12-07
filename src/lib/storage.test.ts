@@ -80,12 +80,14 @@ describe('저장', () => {
           { id: 'm2', activityId: 'a', result: 'draw', loserScore: 17 },
           { id: 'm3', activityId: 'a', result: 'win', loserScore: -1 },
           { id: 'm4', activityId: 'a', result: 'loss', loserScore: 1.5 },
+          { id: 'm5', activityId: 'a', result: 'loss', loserScore: 3, partnerId: 'p1', opponentIds: ['p1', 'p2', 'p2', 7] },
         ],
         people: [{ id: 'p1', name: '김민수', place: '수도클럽' }, { id: 'p2', name: '' }, 'x'],
       }),
     );
     expect(data.matches).toEqual([
       { id: 'm1', activityId: 'a', result: 'win', loserScore: 17, partnerId: null, opponentIds: [], createdAt: '' },
+      { id: 'm5', activityId: 'a', result: 'loss', loserScore: 3, partnerId: 'p1', opponentIds: ['p2'], createdAt: '' },
     ]);
     expect(data.people.map((p) => p.id)).toEqual(['p1']);
   });

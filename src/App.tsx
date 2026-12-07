@@ -89,11 +89,18 @@ export default function App() {
     );
   }
 
+  const saveAlert = saveFailed && (
+    <p className="alert" role="alert">
+      기기에 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.
+    </p>
+  );
+
   // 게임 상세를 닫으면 selected가 남아 있어 그날의 활동 목록으로 돌아간다.
   if (openActivity) {
     return (
       <>
         <main className="app">
+          {saveAlert && <div className="top">{saveAlert}</div>}
           <GameDetail
             key={openActivity.id}
             activity={openActivity}
@@ -114,11 +121,7 @@ export default function App() {
       <main className="app">
         <div className="top">
           <CareerHeader today={today} />
-          {saveFailed && (
-            <p className="alert" role="alert">
-              기기에 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.
-            </p>
-          )}
+          {saveAlert}
         </div>
         <Calendar
           year={shown.year}
