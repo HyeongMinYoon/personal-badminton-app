@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { TYPE_LABEL, type ActivityType } from '../lib/activities';
+import { TYPE_LABEL, type Activity } from '../lib/activities';
 import { addMonths, formatKoreanDate, monthGrid, WEEKDAYS, type ISODate } from '../lib/date';
 import { holidayName, isRedDay } from '../lib/holidays';
 import { dragAxis, releaseStep, type DragAxis, type MonthStep } from '../lib/swipe';
@@ -12,7 +12,8 @@ interface Props {
   month: number;
   today: ISODate;
   selected: ISODate | null;
-  types: Map<ISODate, ActivityType[]>;
+  /** 날짜별 활동(만든 순서) */
+  activities: Map<ISODate, Activity[]>;
   /** 1이면 다음 달, -1이면 이전 달로 이동 */
   onShift: (step: 1 | -1) => void;
   onSelect: (date: ISODate) => void;
@@ -32,20 +33,20 @@ interface GridProps {
   month: number;
   today: ISODate;
   selected: ISODate | null;
-  types: Map<ISODate, ActivityType[]>;
+  activities: Map<ISODate, Activity[]>;
   onSelect: (date: ISODate) => void;
 }
 
-/** 한 달 치 날짜 칸. 활동이 있는 날짜에는 종류별 색 점과 글자를 띠로 표시한다. */
-const MonthGrid = memo(function MonthGrid({ year, month, today, selected, types, onSelect }: GridProps) {
+/** 한 달 치 날짜 칸. 활동이 있는 날짜에는 활동 한 건마다 종류별 색 점과 글자를 띠 한 줄로 표시한다. */
+const MonthGrid = memo(function MonthGrid({ year, month, today, selected, activities, onSelect }: GridProps) {
   return (
     <div className="calendar__grid">
       {monthGrid(year, month)
         .flat()
         .map((cell) => {
-          const dayTypes = types.get(cell.iso) ?? [];
+          const dayActivities = activities.get(cell.iso) ?? [];
           const holiday = holidayName(cell.iso);
-          const details = [holiday, dayTypes.map((t) => TYPE_LABEL[t]).join('·')].filter(Boolean).join(', ');
+          const details = [holiday, dayActivities.map((a) => TYPE_LABEL[a.type]).join('·')].filter(Boolean).join(', ');
           const className = [
             'day',
             cell.inMonth ? '' : 'day--out',
@@ -63,10 +64,10 @@ const MonthGrid = memo(function MonthGrid({ year, month, today, selected, types,
               onClick={() => onSelect(cell.iso)}
             >
               <span className="day__num">{cell.day}</span>
-              {dayTypes.map((t) => (
-                <span key={t} className={`bar bar--${t}`}>
-                  <span className={`dot dot--${t}`} />
-                  {TYPE_LABEL[t]}
+              {dayActivities.map((a) => (
+                <span key={a.id} className={`bar bar--${a.type}`}>
+                  <span className={`dot dot--${a.type}`} />
+                  {TYPE_LABEL[a.type]}
                 </span>
               ))}
             </button>
@@ -81,7 +82,7 @@ const MonthGrid = memo(function MonthGrid({ year, month, today, selected, types,
  * 달력을 좌우로 끌면 손가락을 따라 움직이고, 손을 떼면 넘길 달이나 현재 달에 자리 잡는다.
  * 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달이다. 화살표 버튼도 같은 방향으로 움직인다.
  */
-export function Calendar({ year, month, today, selected, types, onShift, onSelect }: Props) {
+export function Calendar({ year, month, today, selected, activities, onShift, onSelect }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const currentRef = useRef<HTMLDivElement>(null);
@@ -242,7 +243,7 @@ export function Calendar({ year, month, today, selected, types, onShift, onSelec
               inert={i !== 1}
               aria-hidden={i !== 1 || undefined}
             >
-              <MonthGrid year={p.year} month={p.month} today={today} selected={selected} types={types} onSelect={onSelect} />
+              <MonthGrid year={p.year} month={p.month} today={today} selected={selected} activities={activities} onSelect={onSelect} />
             </div>
           ))}
         </div>

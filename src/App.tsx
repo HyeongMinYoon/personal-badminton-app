@@ -6,7 +6,7 @@ import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { RecordsPage } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
-import { activitiesOn, createActivity, knownPlaces, typesByDate, type ActivityType } from './lib/activities';
+import { activitiesByDate, activitiesOn, createActivity, knownPlaces, type ActivityType } from './lib/activities';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
@@ -47,7 +47,7 @@ export default function App() {
     setSaveFailed(!saveData(next));
   };
 
-  const types = useMemo(() => typesByDate(data.activities), [data.activities]);
+  const byDate = useMemo(() => activitiesByDate(data.activities), [data.activities]);
   const places = useMemo(() => knownPlaces(data.activities), [data.activities]);
   const counts = useMemo(() => matchCounts(data.matches), [data.matches]);
   const openActivity = openId ? data.activities.find((a) => a.id === openId && a.type === 'game') ?? null : null;
@@ -172,7 +172,7 @@ export default function App() {
           month={shown.month}
           today={today}
           selected={selected}
-          types={types}
+          activities={byDate}
           onShift={shiftMonth}
           onSelect={setSelected}
         />

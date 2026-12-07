@@ -1,6 +1,5 @@
 import type { ISODate } from './date';
 
-/** 달력에 표시하는 순서와 같다. */
 export const ACTIVITY_TYPES = ['game', 'lesson', 'tournament', 'training'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
@@ -56,15 +55,15 @@ export function activitiesOn(list: readonly Activity[], date: ISODate): Activity
   return list.filter((a) => a.date === date).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** 날짜별로 기록된 활동 종류. 종류는 중복 없이 ACTIVITY_TYPES 순서로 정렬한다. */
-export function typesByDate(list: readonly Activity[]): Map<ISODate, ActivityType[]> {
-  const sets = new Map<ISODate, Set<ActivityType>>();
+/** 날짜별 활동. 달력이 한 건당 한 줄씩 표시하며, 각 날짜의 순서는 activitiesOn과 같다. */
+export function activitiesByDate(list: readonly Activity[]): Map<ISODate, Activity[]> {
+  const result = new Map<ISODate, Activity[]>();
   for (const a of list) {
-    if (!sets.has(a.date)) sets.set(a.date, new Set());
-    sets.get(a.date)!.add(a.type);
+    const day = result.get(a.date);
+    if (day) day.push(a);
+    else result.set(a.date, [a]);
   }
-  const result = new Map<ISODate, ActivityType[]>();
-  for (const [date, set] of sets) result.set(date, ACTIVITY_TYPES.filter((t) => set.has(t)));
+  for (const day of result.values()) day.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return result;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitiesOn, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, typesByDate, type Activity } from './activities';
+import { activitiesByDate, activitiesOn, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, type Activity } from './activities';
 
 const at = (date: string, type: Activity['type'], place: string | null, minute: number): Activity =>
   createActivity({ date, type, place }, new Date(Date.UTC(2026, 11, 10, 10, minute)));
@@ -19,11 +19,18 @@ describe('활동', () => {
     expect(activitiesOn(list, '2026-12-11')).toEqual([]);
   });
 
-  it('달력에는 날짜별 종류를 중복 없이 정해진 순서로 표시한다', () => {
-    const types = typesByDate(list);
-    expect(types.get('2026-12-10')).toEqual(['game', 'lesson']);
-    expect(types.get('2026-12-12')).toEqual(['tournament']);
-    expect(types.has('2026-12-11')).toBe(false);
+  it('달력에는 날짜별 활동을 한 건당 하나씩 만든 순서로 표시한다', () => {
+    const byDate = activitiesByDate(list);
+    expect(byDate.get('2026-12-10')?.map((a) => a.type)).toEqual(['game', 'lesson', 'game']);
+    expect(byDate.get('2026-12-10')).toEqual(activitiesOn(list, '2026-12-10'));
+    expect(byDate.get('2026-12-12')?.map((a) => a.type)).toEqual(['tournament']);
+    expect(byDate.has('2026-12-11')).toBe(false);
+  });
+
+  it('같은 종류를 연달아 저장하면 저장한 횟수만큼 표시한다', () => {
+    const same = [at('2026-12-10', 'game', '수도클럽', 0), at('2026-12-10', 'game', '수도클럽', 1), at('2026-12-10', 'lesson', '수도클럽', 2)];
+    expect(activitiesByDate(same).get('2026-12-10')?.map((a) => a.type)).toEqual(['game', 'game', 'lesson']);
+    expect(activitiesByDate(same).get('2026-12-10')).toHaveLength(activitiesOn(same, '2026-12-10').length);
   });
 
   it('장소 목록은 기본 장소 뒤에 기록한 장소를 중복 없이 붙인다', () => {
