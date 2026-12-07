@@ -71,6 +71,27 @@ function finish(tallies: Map<string, Tally>, people: readonly Person[]): PersonS
   return stats.sort((a, b) => b.games - a.games || b.winRate - a.winRate || a.name.localeCompare(b.name, 'ko'));
 }
 
+/** 사람별 표를 줄 세우는 기준. 모두 큰 값부터 놓는다. */
+export const STAT_SORT_KEYS = ['games', 'winRate', 'avgFor', 'avgAgainst'] as const;
+export type StatSortKey = (typeof STAT_SORT_KEYS)[number];
+
+export const STAT_SORT_LABEL: Record<StatSortKey, string> = {
+  games: '경기 수',
+  winRate: '승률',
+  avgFor: '평균 득점',
+  avgAgainst: '평균 실점',
+};
+
+/**
+ * 사람별 집계를 고른 기준의 내림차순으로 줄 세운 새 목록을 돌려준다.
+ * 값이 같으면 경기 수가 많은 사람, 승률이 높은 사람, 이름순으로 정한다.
+ */
+export function sortStats(list: readonly PersonStat[], key: StatSortKey): PersonStat[] {
+  return [...list].sort(
+    (a, b) => b[key] - a[key] || b.games - a.games || b.winRate - a.winRate || a.name.localeCompare(b.name, 'ko'),
+  );
+}
+
 /**
  * 한 장소에서 한 달 동안 한 게임 활동의 경기를 파트너별, 상대별로 집계한다.
  * 달은 활동 날짜를 기준으로 하고, 장소는 예전 이름을 지금 이름으로 합쳐 비교한다.
