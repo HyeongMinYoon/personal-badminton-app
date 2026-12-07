@@ -4,6 +4,7 @@
   --ink: #15181e;
   --ink-muted: #6b7280;
   --ink-out: #6b7280;
+  --ink-dim: #4b5563;
   --panel: #f4f5f7;
   --rule: #e9ebef;
   /* 오늘 날짜, 초점 표시처럼 한 화면에서 눈에 띄어야 하는 곳에만 쓴다. */
@@ -1003,7 +1004,7 @@ input:focus-visible,
   color: var(--ink);
 }
 
-/* ── 본문을 아직 만들지 않은 메뉴 화면 ── */
+/* ── 메뉴 화면 공통 ── */
 .page {
   padding: 0 20px;
   display: flex;
@@ -1099,4 +1100,130 @@ input:focus-visible,
     transform: translateY(24px);
     opacity: 0;
   }
+}
+
+/* ── 기본기 ── */
+.basics {
+  /* 카드가 적을 때 입력란이 화면 아래쪽에 오도록 남는 높이를 채운다. */
+  flex: 1 1 auto;
+  gap: 16px;
+}
+
+.basics__title {
+  outline: none;
+}
+
+.basics__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.basics__heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.basics__n {
+  font-variant-numeric: tabular-nums;
+}
+
+.basics__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.basics__list--dim {
+  gap: 6px;
+}
+
+.basics__list--mastered {
+  gap: 0;
+}
+
+.basic {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.basic__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.basic__status {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 활성: 가장 먼저 보이도록 진한 바탕과 큰 글자 */
+.basic--active {
+  min-height: 60px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.basic--active .basic__text {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.basic--active .basic__status {
+  height: 28px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* 희미: 읽을 수 있되 강조를 낮춘 옅은 바탕 */
+.basic--dim {
+  min-height: 48px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink-dim);
+}
+
+.basic--dim .basic__text,
+.basic--mastered .basic__text {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* 숙지: 바탕 없이 구분선과 취소선 */
+.basic--mastered {
+  min-height: 44px;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-muted);
+}
+
+.basic--mastered .basic__text {
+  text-decoration: line-through;
+}
+
+.basics__add {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.segmented--3 {
+  flex: none;
+  grid-template-columns: repeat(3, 1fr);
 }

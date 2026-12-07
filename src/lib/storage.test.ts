@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createActivity } from './activities';
+import { createBasic } from './basics';
 import { createExpense } from './expenses';
 import { addPerson, createMatch } from './matches';
 import { emptyData, loadData, parseData, saveData, SCHEMA_VERSION, STORAGE_KEY } from './storage';
@@ -113,6 +114,26 @@ describe('저장', () => {
       { id: 'e1', date: '2026-12-05', amount: 12000, category: 'court', memo: '', activityId: null, createdAt: '' },
     ]);
     expect(parseData(JSON.stringify({ schemaVersion: 1 })).expenses).toEqual([]);
+  });
+
+  it('기본기 카드를 저장하고 다시 읽으며, 형식이 틀린 카드는 제외한다', () => {
+    const store = memoryStore();
+    const card = createBasic('스플릿 스텝 하기')!;
+    saveData({ ...emptyData(), basics: [card] }, store);
+    expect(loadData(store).basics).toEqual([card]);
+
+    const data = parseData(
+      JSON.stringify({
+        basics: [
+          { id: 'b1', text: '라켓 들고 기다리기', status: 'dim' },
+          { id: 'b2', text: '   ', status: 'active' },
+          { id: 'b3', text: '클리어는 길게', status: 'done' },
+          { text: '아이디 없음', status: 'active' },
+        ],
+      }),
+    );
+    expect(data.basics).toEqual([{ id: 'b1', text: '라켓 들고 기다리기', status: 'dim', createdAt: '' }]);
+    expect(parseData(JSON.stringify({ schemaVersion: 1 })).basics).toEqual([]);
   });
 
   it('저장에 실패하면 false를 돌려준다', () => {

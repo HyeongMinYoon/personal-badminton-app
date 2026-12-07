@@ -1,4 +1,5 @@
 import { isActivityType, type Activity } from './activities';
+import { cleanText, isBasicStatus, type BasicCard } from './basics';
 import { parseISODate, type ISODate } from './date';
 import { isExpenseCategory, MAX_AMOUNT, type Expense } from './expenses';
 import { isMatchResult, MAX_OPPONENTS, type Match, type Person } from './matches';
@@ -22,12 +23,14 @@ export interface AppData {
   people: Person[];
   /** 결제 기록. 합계는 결제일을 기준으로 계산한다. */
   expenses: Expense[];
+  /** 기본기 한 줄 카드. 레슨·경기 기록과 따로 저장한다. */
+  basics: BasicCard[];
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function emptyData(): AppData {
-  return { schemaVersion: SCHEMA_VERSION, startDate: null, activities: [], matches: [], people: [], expenses: [] };
+  return { schemaVersion: SCHEMA_VERSION, startDate: null, activities: [], matches: [], people: [], expenses: [], basics: [] };
 }
 
 function parseActivity(v: unknown): Activity | null {
@@ -99,11 +102,20 @@ function parseExpense(v: unknown): Expense | null {
   };
 }
 
+function parseBasic(v: unknown): BasicCard | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const b = v as Record<string, unknown>;
+  if (typeof b.id !== 'string' || typeof b.text !== 'string' || !isBasicStatus(b.status)) return null;
+  const text = cleanText(b.text);
+  if (!text) return null;
+  return { ...b, id: b.id, text, status: b.status, createdAt: typeof b.createdAt === 'string' ? b.createdAt : '' };
+}
+
 function parseList<T>(v: unknown, parse: (item: unknown) => T | null): T[] {
   return Array.isArray(v) ? v.map(parse).filter((item): item is T => item !== null) : [];
 }
 
-/** 저장된 문자열을 읽는다. 읽을 수 없는 값은 빈 데이터로, 형식이 틀린 활동·경기·사람은 제외한다. */
+/** 저장된 문자열을 읽는다. 읽을 수 없는 값은 빈 데이터로, 형식이 틀린 활동·경기·사람·지출·기본기 카드는 제외한다. */
 export function parseData(raw: string | null): AppData {
   if (!raw) return emptyData();
   let obj: unknown;
@@ -119,8 +131,9 @@ export function parseData(raw: string | null): AppData {
   const matches = parseList(o.matches, parseMatch);
   const people = parseList(o.people, parsePerson);
   const expenses = parseList(o.expenses, parseExpense);
+  const basics = parseList(o.basics, parseBasic);
   // 이 버전이 모르는 최상위 항목도 다시 저장할 때 잃지 않도록 유지한다.
-  return { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people, expenses };
+  return { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people, expenses, basics };
 }
 
 export function loadData(store: KeyValueStore = localStorage): AppData {

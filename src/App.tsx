@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BasicsPage } from './components/BasicsPage';
 import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
@@ -7,15 +8,11 @@ import { GameDetail } from './components/GameDetail';
 import { RecordsPage } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesByDate, activitiesOn, createActivity, knownPlaces, type ActivityType } from './lib/activities';
+import { createBasic, updateBasic, type BasicInput } from './lib/basics';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { loadData, saveData, type AppData } from './lib/storage';
-
-/** 본문을 아직 만들지 않은 메뉴의 안내. 각 화면은 해당 기능 작업에서 채운다. */
-const PAGES: Record<Exclude<Tab, 'calendar' | 'records' | 'expenses'>, { title: string; note: string }> = {
-  basics: { title: '기본기', note: '레슨이나 경기 직전에 볼 한 줄 카드를 모아두는 화면입니다. 카드 작성과 상태 지정은 기본기 작업에서 구현합니다.' },
-};
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -87,6 +84,15 @@ export default function App() {
     update((d) => ({ ...d, expenses: removeExpense(d.expenses, id) }));
   };
 
+  const addBasic = (text: string) => {
+    const card = createBasic(text);
+    if (card) update((d) => ({ ...d, basics: [...d.basics, card] }));
+  };
+
+  const saveBasic = (id: string, input: BasicInput) => {
+    update((d) => ({ ...d, basics: updateBasic(d.basics, id, input) }));
+  };
+
   const changeTab = (next: Tab) => {
     setSelected(null);
     setOpenId(null);
@@ -122,21 +128,17 @@ export default function App() {
     );
   }
 
-  if (tab !== 'calendar') {
-    const page = PAGES[tab];
+  if (tab === 'basics') {
     return (
       <>
         <main className="app">
-          <div className="page">
-            <h1 className="page__title">{page.title}</h1>
-            <p className="page__note">{page.note}</p>
-          </div>
+          {saveAlert && <div className="top">{saveAlert}</div>}
+          <BasicsPage cards={data.basics} onAdd={addBasic} onSave={saveBasic} />
         </main>
         <TabBar current={tab} onChange={changeTab} />
       </>
     );
   }
-
 
   // 게임 상세를 닫으면 selected가 남아 있어 그날의 활동 목록으로 돌아간다.
   if (openActivity) {
