@@ -1,21 +1,25 @@
-/* 첫 화면 6안(일정 바) 스타일. 색은 흰 바탕 + 남색 글자, 활동 종류별 4색. */
+/* 첫 화면 6안(일정 바) 스타일. 색은 테마 1안(그래파이트 · 블루): 흰 바탕, 검정에 가까운 글자, 파란 포인트, 활동 종류별 4색. */
 :root {
   --ground: #ffffff;
-  --ink: #00205b;
-  --ink-muted: #475e89;
-  --ink-out: #5f7396;
-  --panel: #f2f6fb;
-  --rule: #e8ebf0;
-  --game: #407ec9;
-  --lesson: #1e8040;
-  --tournament: #d9583b;
-  --training: #333f48;
-  --game-tint: rgba(64, 126, 201, 0.16);
-  --lesson-tint: rgba(30, 128, 64, 0.14);
-  --tournament-tint: rgba(217, 88, 59, 0.16);
-  --training-tint: rgba(51, 63, 72, 0.12);
-  --danger: #b3261e;
-  --holiday: #c62828;
+  --ink: #15181e;
+  --ink-muted: #6b7280;
+  --ink-out: #6b7280;
+  --panel: #f4f5f7;
+  --rule: #e9ebef;
+  /* 오늘 날짜, 초점 표시처럼 한 화면에서 눈에 띄어야 하는 곳에만 쓴다. */
+  --accent: #2563eb;
+  --game: #2563eb;
+  --lesson: #0f9d74;
+  --tournament: #e0503a;
+  --training: #6b7280;
+  --game-tint: rgba(37, 99, 235, 0.12);
+  --lesson-tint: rgba(15, 157, 116, 0.12);
+  --tournament-tint: rgba(224, 80, 58, 0.12);
+  --training-tint: rgba(107, 114, 128, 0.12);
+  --danger: #d92d20;
+  --holiday: #d92d20;
+  --scrim: rgba(21, 24, 30, 0.32);
+  --shadow: rgba(21, 24, 30, 0.14);
   --tabbar-h: 56px;
   --app-width: 480px;
 }
@@ -51,7 +55,7 @@ button {
 button:focus-visible,
 input:focus-visible,
 .sheet:focus-visible {
-  outline: 2px solid var(--game);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -252,7 +256,7 @@ input:focus-visible,
 }
 
 .day--today .day__num {
-  background: var(--ink);
+  background: var(--accent);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -303,7 +307,7 @@ input:focus-visible,
 .scrim {
   position: fixed;
   inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;
-  background: rgba(0, 32, 91, 0.24);
+  background: var(--scrim);
 }
 
 .sheet {
@@ -322,7 +326,7 @@ input:focus-visible,
   gap: 10px;
   border-radius: 20px 20px 0 0;
   background: var(--ground);
-  box-shadow: 0 -6px 24px rgba(0, 32, 91, 0.14);
+  box-shadow: 0 -6px 24px var(--shadow);
 }
 
 .sheet__handle {
@@ -996,7 +1000,7 @@ input:focus-visible,
 }
 
 .place-select:focus-within {
-  outline: 2px solid var(--game);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
