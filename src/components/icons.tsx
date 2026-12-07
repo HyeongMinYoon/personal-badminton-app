@@ -36,6 +36,12 @@ export const ChevronDown = () => (
   </Icon>
 );
 
+export const Plus = () => (
+  <Icon size={18}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+
 export const Close = () => (
   <Icon>
     <path d="M6 6l12 12M18 6L6 18" />
@@ -67,4 +73,16 @@ export const CardIcon = () => (
     <rect x="3" y="6" width="18" height="13" rx="2" />
     <path d="M3 10h18M15 15h2" />
   </Icon>
+);
+
+/** 끌어서 옮기는 손잡이 */
+export const GripIcon = () => (
+  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+    <circle cx="9" cy="6" r="1.6" />
+    <circle cx="15" cy="6" r="1.6" />
+    <circle cx="9" cy="12" r="1.6" />
+    <circle cx="15" cy="12" r="1.6" />
+    <circle cx="9" cy="18" r="1.6" />
+    <circle cx="15" cy="18" r="1.6" />
+  </svg>
 );

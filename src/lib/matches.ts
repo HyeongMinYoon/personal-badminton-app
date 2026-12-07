@@ -100,6 +100,11 @@ export function updateMatch(list: readonly Match[], id: string, input: MatchInpu
   );
 }
 
+/** id가 같은 경기 한 판만 뺀 새 목록을 돌려준다. 나머지 경기의 내용과 순서는 그대로다. */
+export function removeMatch(list: readonly Match[], id: string): Match[] {
+  return list.filter((m) => m.id !== id);
+}
+
 /** 활동 하나의 경기를 기록한 순서대로 돌려준다. */
 export function matchesOf(list: readonly Match[], activityId: string): Match[] {
   return list.filter((m) => m.activityId === activityId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));

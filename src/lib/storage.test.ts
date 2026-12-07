@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createActivity } from './activities';
+import { createBasic } from './basics';
+import { createExpense } from './expenses';
 import { addPerson, createMatch } from './matches';
 import { emptyData, loadData, parseData, saveData, SCHEMA_VERSION, STORAGE_KEY } from './storage';
 
@@ -47,13 +49,13 @@ describe('저장', () => {
     const raw = JSON.stringify({
       schemaVersion: 1,
       startDate: null,
-      expenses: [{ id: 'e1', amount: 30000 }],
+      trainingPlans: [{ id: 't1', title: '스텝' }],
       activities: [{ id: 'a', date: '2026-12-10', type: 'game', place: null, createdAt: '', matchIds: ['m1'] }],
     });
     const store = memoryStore({ [STORAGE_KEY]: raw });
     saveData(loadData(store), store);
     const again = JSON.parse(store.getItem(STORAGE_KEY)!);
-    expect(again.expenses).toEqual([{ id: 'e1', amount: 30000 }]);
+    expect(again.trainingPlans).toEqual([{ id: 't1', title: '스텝' }]);
     expect(again.activities[0].matchIds).toEqual(['m1']);
   });
 
@@ -90,6 +92,58 @@ describe('저장', () => {
       { id: 'm5', activityId: 'a', result: 'loss', loserScore: 3, partnerId: 'p1', opponentIds: ['p2'], createdAt: '' },
     ]);
     expect(data.people.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('지출을 저장하고 다시 읽으며, 형식이 틀린 지출은 제외한다', () => {
+    const store = memoryStore();
+    const expense = createExpense({ date: '2026-12-01', amount: 160000, category: 'lesson', memo: '12월 레슨' });
+    saveData({ ...emptyData(), expenses: [expense] }, store);
+    expect(loadData(store).expenses).toEqual([expense]);
+
+    const data = parseData(
+      JSON.stringify({
+        expenses: [
+          { id: 'e1', date: '2026-12-05', amount: 12000, category: 'court' },
+          { id: 'e2', date: '2026-12-05', amount: 0, category: 'court' },
+          { id: 'e3', date: '2026-02-30', amount: 1000, category: 'court' },
+          { id: 'e4', date: '2026-12-05', amount: 1000, category: 'food' },
+        ],
+      }),
+    );
+    expect(data.expenses).toEqual([
+      { id: 'e1', date: '2026-12-05', amount: 12000, category: 'court', memo: '', activityId: null, createdAt: '' },
+    ]);
+    expect(parseData(JSON.stringify({ schemaVersion: 1 })).expenses).toEqual([]);
+  });
+
+  it('기본기 카드를 저장하고 다시 읽으며, 형식이 틀린 카드는 제외한다', () => {
+    const store = memoryStore();
+    const card = createBasic('스플릿 스텝 하기')!;
+    saveData({ ...emptyData(), basics: [card] }, store);
+    expect(loadData(store).basics).toEqual([card]);
+
+    const data = parseData(
+      JSON.stringify({
+        basics: [
+          { id: 'b1', text: '라켓 들고 기다리기', status: 'dim', movedAt: 7, order: 'x' },
+          { id: 'b5', text: '자리가 있는 카드', status: 'active', order: 2 },
+          { id: 'b2', text: '   ', status: 'active' },
+          { id: 'b3', text: '클리어는 길게', status: 'done' },
+          { text: '아이디 없음', status: 'active' },
+        ],
+      }),
+    );
+    expect(data.basics).toEqual([
+      { id: 'b1', text: '라켓 들고 기다리기', status: 'dim', createdAt: '' },
+      { id: 'b5', text: '자리가 있는 카드', status: 'active', createdAt: '', order: 2 },
+    ]);
+    expect(parseData(JSON.stringify({ schemaVersion: 1 })).basics).toEqual([]);
+  });
+
+  it('예시 기록을 넣었다는 표시는 true일 때만 넣은 것으로 읽는다', () => {
+    expect(parseData(JSON.stringify({ schemaVersion: 1, sampleSeeded: true })).sampleSeeded).toBe(true);
+    expect(parseData(JSON.stringify({ schemaVersion: 1, sampleSeeded: 'yes' })).sampleSeeded).toBe(false);
+    expect('sampleSeeded' in parseData(JSON.stringify({ schemaVersion: 1 }))).toBe(false);
   });
 
   it('저장에 실패하면 false를 돌려준다', () => {

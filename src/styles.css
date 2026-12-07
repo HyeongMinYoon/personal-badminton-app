@@ -1,21 +1,28 @@
-/* 첫 화면 6안(일정 바) 스타일. 색은 흰 바탕 + 남색 글자, 활동 종류별 4색. */
+/* 첫 화면 6안(일정 바) 스타일. 색은 테마 1안(그래파이트 · 블루): 흰 바탕, 검정에 가까운 글자, 파란 포인트, 활동 종류별 4색. */
 :root {
   --ground: #ffffff;
-  --ink: #00205b;
-  --ink-muted: #475e89;
-  --ink-out: #5f7396;
-  --panel: #f2f6fb;
-  --rule: #e8ebf0;
-  --game: #407ec9;
-  --lesson: #1e8040;
-  --tournament: #d9583b;
-  --training: #333f48;
-  --game-tint: rgba(64, 126, 201, 0.16);
-  --lesson-tint: rgba(30, 128, 64, 0.14);
-  --tournament-tint: rgba(217, 88, 59, 0.16);
-  --training-tint: rgba(51, 63, 72, 0.12);
-  --danger: #b3261e;
-  --holiday: #c62828;
+  --ink: #15181e;
+  --ink-muted: #6b7280;
+  --ink-out: #6b7280;
+  --ink-dim: #4b5563;
+  /* 일부러 흐리게 보여주는 글자(기본기 Future). 본문 글자에는 쓰지 않는다. */
+  --ink-faint: #8b93a1;
+  --panel: #f4f5f7;
+  --rule: #e9ebef;
+  /* 오늘 날짜, 초점 표시처럼 한 화면에서 눈에 띄어야 하는 곳에만 쓴다. */
+  --accent: #2563eb;
+  --game: #2563eb;
+  --lesson: #0f9d74;
+  --tournament: #e0503a;
+  --training: #6b7280;
+  --game-tint: rgba(37, 99, 235, 0.12);
+  --lesson-tint: rgba(15, 157, 116, 0.12);
+  --tournament-tint: rgba(224, 80, 58, 0.12);
+  --training-tint: rgba(107, 114, 128, 0.12);
+  --danger: #d92d20;
+  --holiday: #d92d20;
+  --scrim: rgba(21, 24, 30, 0.32);
+  --shadow: rgba(21, 24, 30, 0.14);
   --tabbar-h: 56px;
   --app-width: 480px;
 }
@@ -51,7 +58,7 @@ button {
 button:focus-visible,
 input:focus-visible,
 .sheet:focus-visible {
-  outline: 2px solid var(--game);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -252,7 +259,7 @@ input:focus-visible,
 }
 
 .day--today .day__num {
-  background: var(--ink);
+  background: var(--accent);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -303,7 +310,7 @@ input:focus-visible,
 .scrim {
   position: fixed;
   inset: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;
-  background: rgba(0, 32, 91, 0.24);
+  background: var(--scrim);
 }
 
 .sheet {
@@ -322,7 +329,7 @@ input:focus-visible,
   gap: 10px;
   border-radius: 20px 20px 0 0;
   background: var(--ground);
-  box-shadow: 0 -6px 24px rgba(0, 32, 91, 0.14);
+  box-shadow: 0 -6px 24px var(--shadow);
 }
 
 .sheet__handle {
@@ -392,6 +399,107 @@ input:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* 훈련 활동의 세부 내용 첫 줄 */
+.activity__note {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+
+.activity__arrow {
+  flex-shrink: 0;
+  display: flex;
+  color: var(--ink-muted);
+}
+
+/* 여러 줄을 적는 세부 내용 입력란 */
+.note-input {
+  flex: none;
+  width: 100%;
+  height: auto;
+  min-height: 180px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: inherit;
+  resize: vertical;
+}
+
+/* 집 훈련의 종목별 횟수: 종목 이름 | 숫자 입력 | 회 */
+.count-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.count-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.count-field__label {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.count-field__input {
+  text-align: right;
+  padding: 0 14px;
+}
+
+.count-field__input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.count-field__unit {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* 헬스 종목 줄: 종목 이름 | 횟수 × 세트 */
+.gym-entry {
+  min-height: 56px;
+  justify-content: space-between;
+}
+
+.gym-entry__name {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.gym-entry__count {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 헬스 종목 입력의 횟수와 세트: 나란히 같은 폭 */
+.gym-form__numbers {
+  display: flex;
+  gap: 12px;
+}
+
+.gym-form__number {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.note-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .activity__count {
@@ -682,6 +790,300 @@ input:focus-visible,
   cursor: default;
 }
 
+/* ── 지출 ── */
+.expenses {
+  gap: 16px;
+}
+
+.expenses__head {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pill-btn {
+  height: 44px;
+  padding: 0 16px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 22px;
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.expenses__year {
+  height: 44px;
+  margin: 0 -12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.expenses__label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.expenses__total {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.expenses__total span {
+  margin-left: 2px;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+/* 월별 막대: 고른 달은 진한 색, 나머지는 한 단계 밝은 색. 값은 고른 달에만 적는다. */
+.month-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.month-bars__plot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-bottom: 1px solid var(--ink-out);
+}
+
+.month-bars__col {
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.month-bars__bar {
+  width: 14px;
+  border-radius: 4px 4px 0 0;
+  background: var(--game);
+}
+
+.month-bars__col[aria-pressed='true'] .month-bars__bar {
+  background: var(--ink);
+}
+
+.month-bars__value {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-bars__axis {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  text-align: center;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-bars__tick {
+  color: var(--ink-muted);
+}
+
+.month-bars__tick--current {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.expenses__month {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.expenses__month-title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-bars__row {
+  height: 40px;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.category-bars__track {
+  height: 12px;
+  display: flex;
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.category-bars__bar {
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.category-bars__amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.expenses__more {
+  min-height: 48px;
+  padding: 0 12px 0 16px;
+  justify-content: space-between;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.expense-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.expense {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.expense__date {
+  flex-shrink: 0;
+  width: 44px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.expense__body {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.expense__category {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.expense__memo {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.expense__amount {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field--grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.field__amount {
+  text-align: right;
+}
+
+.field__date {
+  height: 56px;
+  padding: 0 10px;
+  border: 1px solid var(--ink-out);
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.field__memo {
+  flex: none;
+  width: 100%;
+}
+
+.btn--danger {
+  color: var(--danger);
+}
+
+.btn--danger-solid {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn--quiet {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+/* ── 삭제 다시 묻기 ── */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm__text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.confirm__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm__actions .btn {
+  flex: 1 1 0;
+  min-height: 52px;
+}
+
 /* ── 하단 메뉴 ── */
 .tabbar {
   position: fixed;
@@ -713,7 +1115,7 @@ input:focus-visible,
   color: var(--ink);
 }
 
-/* ── 본문을 아직 만들지 않은 메뉴 화면 ── */
+/* ── 메뉴 화면 공통 ── */
 .page {
   padding: 0 20px;
   display: flex;
@@ -739,7 +1141,7 @@ input:focus-visible,
 }
 
 .place-select:focus-within {
-  outline: 2px solid var(--game);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -787,6 +1189,220 @@ input:focus-visible,
   pointer-events: none;
 }
 
+/* 기록 화면의 연도·월 선택: 장소 선택 바로 아래에 나란히 둔다. */
+.records__period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.records__period .place-select {
+  margin-top: 0;
+}
+
+/* 기록 화면의 분석 카드 */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stat-card {
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.stat-card__title {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.stat-card__count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card .detail__empty {
+  padding: 4px 0;
+}
+
+.stat-tiles {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat-tiles__tile {
+  height: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--ground);
+}
+
+.stat-tiles__value {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tiles__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+
+/* 사람별 표: 이름 | 승률(숫자와 막대) | 평균 득점 | 평균 실점 */
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-table th,
+.stat-table td {
+  padding: 0;
+}
+
+.stat-table thead th {
+  height: 40px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stat-table thead th:first-child {
+  text-align: left;
+}
+
+.stat-table thead th:nth-child(2) {
+  width: 62px;
+  padding-right: 10px;
+}
+
+.stat-table thead th:nth-child(3),
+.stat-table thead th:nth-child(4) {
+  width: 66px;
+}
+
+/* 머리글을 누르면 그 값이 큰 사람부터 줄 세운다. 고른 머리글은 진하게, 아래 화살표와 함께 보여준다. */
+.stat-table__sort {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+
+.stat-table__sort--on {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stat-table__sort--on::after {
+  content: '';
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+}
+
+.stat-table tbody tr {
+  height: 48px;
+  border-top: 1px solid var(--rule);
+}
+
+.stat-table tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.stat-table__name {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-table__record {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+
+.stat-table tbody td {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.stat-table tbody td:nth-child(2) {
+  padding-right: 10px;
+}
+
+.stat-table__rate {
+  display: block;
+  line-height: 20px;
+}
+
+.stat-table__track {
+  margin-top: 4px;
+  height: 6px;
+  display: flex;
+  border-radius: 3px;
+  background: var(--ground);
+}
+
+.stat-table__bar {
+  border-radius: 3px;
+  background: var(--game);
+}
+
+/* 폭이 좁은 화면: 카드 안쪽 여백과 승률 칸을 줄여 이름 칸을 넓힌다. */
+@media (max-width: 359px) {
+  .stat-card {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .stat-table__record {
+    font-size: 11px;
+  }
+
+  .stat-table thead th:nth-child(2) {
+    width: 60px;
+    padding-right: 8px;
+  }
+
+  .stat-table tbody td:nth-child(2) {
+    padding-right: 8px;
+  }
+}
+
 .page__note {
   margin: 0;
   font-size: 14px;
@@ -810,3 +1426,256 @@ input:focus-visible,
     opacity: 0;
   }
 }
+
+/* ── 기본기 ── */
+.basics {
+  /* 카드가 적을 때 입력란이 화면 아래쪽에 오도록 남는 높이를 채운다. */
+  flex: 1 1 auto;
+  gap: 16px;
+}
+
+/* 끄는 동안 글자가 선택되지 않게 한다. */
+.basics--dragging {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.basics__title {
+  outline: none;
+}
+
+.basics__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 14px;
+}
+
+/* 끌고 있는 카드를 놓으면 들어갈 구역 */
+.basics__group--over {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.basics__heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.basics__n {
+  font-variant-numeric: tabular-nums;
+}
+
+.basics__list {
+  /* 카드 사이 간격. 놓을 자리를 알려주는 선을 이 간격의 가운데에 그린다. */
+  --gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.basics__list--dim {
+  --gap: 6px;
+}
+
+.basics__list--mastered {
+  --gap: 0px;
+}
+
+/* 카드가 없는 구역의 빈 자리. 카드를 끌어다 놓을 곳을 보여준다. */
+.basics__empty {
+  height: 44px;
+  border: 1px dashed var(--ink-out);
+  border-radius: 12px;
+  opacity: 0.5;
+}
+
+/* 카드 한 장: 왼쪽은 글(누르면 수정), 오른쪽은 끌어서 옮기는 손잡이 */
+.basic {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+/* 끌고 있는 카드를 놓으면 들어갈 자리: 카드 위나 아래 간격의 가운데에 그리는 선 */
+.basic--drop-before::before,
+.basic--drop-after::after {
+  content: '';
+  position: absolute;
+  /* 손가락을 따라다니는 카드(40)보다 위에 그려 가려지지 않게 한다. */
+  z-index: 41;
+  left: -8px;
+  right: -8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.basic--drop-before::before {
+  top: calc(var(--gap) / -2 - 2px);
+}
+
+.basic--drop-after::after {
+  bottom: calc(var(--gap) / -2 - 2px);
+}
+
+.basic__main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border-radius: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.basic__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.basic__grip {
+  flex-shrink: 0;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  color: var(--ink-muted);
+  cursor: grab;
+  /* 손잡이에서 시작한 움직임은 화면을 굴리지 않고 카드를 옮기는 데 쓴다. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Main: 가장 먼저 보이도록 진한 바탕과 큰 글자 */
+.basic--active {
+  min-height: 60px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.basic--active .basic__main {
+  padding: 12px 4px 12px 16px;
+}
+
+.basic--active .basic__text {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.basic--active .basic__main:focus-visible,
+.basic--active .basic__grip:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -4px;
+}
+
+/* Future: 옅은 바탕에 희미한 글자 */
+.basic--dim {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink-faint);
+}
+
+.basic--dim .basic__main {
+  padding: 10px 4px 10px 16px;
+}
+
+.basic--dim .basic__text,
+.basic--mastered .basic__text {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Done: 바탕 없이 구분선과 취소선 */
+.basic--mastered {
+  min-height: 44px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-muted);
+}
+
+.basic--mastered .basic__main {
+  padding: 8px 4px 8px 16px;
+}
+
+.basic--mastered .basic__text {
+  text-decoration: line-through;
+}
+
+/* 끌고 있는 카드의 원래 자리 */
+.basic--lifted {
+  opacity: 0.3;
+}
+
+/* 손가락을 따라다니는 카드 */
+.basic--floating {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  box-shadow: 0 10px 28px var(--shadow);
+}
+
+.basic--floating.basic--mastered {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--ground);
+}
+
+.basics__add {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* ── 달력 아래 월별 요약 ── */
+.summary {
+  margin: 4px 20px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary__tile {
+  margin: 0;
+  height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.summary__value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary__value--long {
+  font-size: 20px;
+}
+
+.summary__unit {
+  font-size: 14px;
+}
+
+.summary__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+

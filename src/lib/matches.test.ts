@@ -8,6 +8,7 @@ import {
   parseLoserScore,
   peopleAt,
   playerNames,
+  removeMatch,
   scoreText,
   updateMatch,
   winnerScore,
@@ -77,6 +78,26 @@ describe('경기', () => {
     expect(matchCounts(list).get('a1')).toBe(2);
     expect(matchCounts(list).get('a2')).toBe(1);
     expect(matchCounts(list).get('a3')).toBeUndefined();
+  });
+
+  it('경기 한 판을 삭제하면 그 경기만 빠지고 경기 수가 하나 줄어든다', () => {
+    const { people, person } = addPerson([], '김민수', '수도클럽', at(0));
+    const m1 = createMatch('a1', { ...score, partnerId: person!.id }, at(0));
+    const m2 = createMatch('a1', { ...score, loserScore: 24 }, at(1));
+    const m3 = createMatch('a2', { ...score, result: 'loss' }, at(2));
+    const list = [m1, m2, m3];
+    const next = removeMatch(list, m1.id);
+    expect(next).toEqual([m2, m3]);
+    expect(matchCounts(next).get('a1')).toBe(1);
+    expect(matchCounts(next).get('a2')).toBe(1);
+    // 원래 목록과 장소에 등록한 사람은 그대로다.
+    expect(list).toHaveLength(3);
+    expect(peopleAt(people, '수도클럽').map((p) => p.name)).toEqual(['김민수']);
+  });
+
+  it('없는 경기를 삭제하면 목록이 그대로다', () => {
+    const m1 = createMatch('a1', score, at(0));
+    expect(removeMatch([m1], '없는 경기')).toEqual([m1]);
   });
 });
 
