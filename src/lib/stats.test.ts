@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity } from './activities';
 import type { Match, Person } from './matches';
-import { placeMonthStats } from './stats';
+import { placeMonthStats, sortStats, type PersonStat } from './stats';
 
 const activity = (id: string, date: string, type: Activity['type'], place: string | null): Activity => ({ id, date, type, place, createdAt: date });
 const person = (id: string, name: string): Person => ({ id, name, place: '수도클럽', createdAt: id });
@@ -69,5 +69,33 @@ describe('장소·월별 경기 집계', () => {
       partners: [],
       opponents: [],
     });
+  });
+});
+
+describe('사람별 표 줄 세우기', () => {
+  const stat = (name: string, games: number, wins: number, avgFor: number, avgAgainst: number): PersonStat => ({
+    personId: name,
+    name,
+    games,
+    wins,
+    losses: games - wins,
+    winRate: wins / games,
+    avgFor,
+    avgAgainst,
+  });
+  const list = [stat('가', 4, 1, 20, 23), stat('나', 6, 3, 22, 19), stat('다', 2, 2, 25, 12), stat('라', 6, 3, 18, 24)];
+  const names = (key: Parameters<typeof sortStats>[1]) => sortStats(list, key).map((s) => s.name);
+
+  it('고른 기준의 큰 값부터 놓는다', () => {
+    expect(names('games')).toEqual(['나', '라', '가', '다']);
+    expect(names('winRate')).toEqual(['다', '나', '라', '가']);
+    expect(names('avgFor')).toEqual(['다', '나', '가', '라']);
+    expect(names('avgAgainst')).toEqual(['라', '가', '나', '다']);
+  });
+
+  it('값이 같으면 경기 수, 승률, 이름순으로 정하고 원래 목록은 바꾸지 않는다', () => {
+    const tied = [stat('하', 3, 1, 20, 20), stat('가', 3, 1, 20, 20), stat('마', 5, 1, 20, 20)];
+    expect(sortStats(tied, 'avgFor').map((s) => s.name)).toEqual(['마', '가', '하']);
+    expect(tied.map((s) => s.name)).toEqual(['하', '가', '마']);
   });
 });
