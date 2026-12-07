@@ -8,8 +8,9 @@ import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { MonthSummary } from './components/MonthSummary';
 import { RecordsPage, type RecordsPeriod } from './components/RecordsPage';
+import type { StatSort } from './components/StatCards';
 import { TabBar, type Tab } from './components/TabBar';
-import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, type ActivityType } from './lib/activities';
+import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, recordPlaces, type ActivityType } from './lib/activities';
 import { createBasic, placeBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
@@ -40,6 +41,8 @@ export default function App() {
     year: Number(today.slice(0, 4)),
     month: Number(today.slice(5, 7)),
   }));
+  /** 기록 화면의 파트너 표와 상대 표를 줄 세우는 기준. 처음에는 경기 수다. */
+  const [recordsSort, setRecordsSort] = useState<StatSort>({ partners: 'games', opponents: 'games' });
   /** 상세 화면을 열어 둔 게임 활동의 id */
   const [openId, setOpenId] = useState<string | null>(null);
   // 한 번의 조작에서 연달아 고쳐도 앞선 변경을 잃지 않도록 최신 데이터를 따로 들고 있는다.
@@ -63,6 +66,7 @@ export default function App() {
 
   const byDate = useMemo(() => activitiesByDate(data.activities), [data.activities]);
   const places = useMemo(() => knownPlaces(data.activities), [data.activities]);
+  const placesForRecords = useMemo(() => recordPlaces(data.activities), [data.activities]);
   const years = useMemo(() => activityYears(data.activities, Number(today.slice(0, 4))), [data.activities, today]);
   const counts = useMemo(() => matchCounts(data.matches), [data.matches]);
   // 달력에 보이는 달의 요약. 달을 넘기면 함께 바뀐다.
@@ -153,13 +157,15 @@ export default function App() {
       <>
         <main className="app">
           <RecordsPage
-            places={places}
+            places={placesForRecords}
             place={recordsPlace}
             onPlaceChange={setRecordsPlace}
             years={years}
             period={recordsPeriod}
             onPeriodChange={setRecordsPeriod}
             stats={recordsStats}
+            sort={recordsSort}
+            onSortChange={setRecordsSort}
           />
         </main>
         <TabBar current={tab} onChange={changeTab} />

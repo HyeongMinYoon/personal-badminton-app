@@ -78,6 +78,18 @@ export function knownPlaces(list: readonly Activity[]): string[] {
   return places;
 }
 
+/** 기록 화면의 장소 목록에서 기록이 없으면 빼는 기본 장소. */
+const RECORD_HIDDEN_PLACES = ['에이원'];
+
+/**
+ * 기록 화면의 장소 선택 목록. 장소 선택 목록(knownPlaces)과 같되,
+ * RECORD_HIDDEN_PLACES의 장소는 그곳에서 한 활동이 있을 때만 넣는다.
+ */
+export function recordPlaces(list: readonly Activity[]): string[] {
+  const used = new Set(list.map((a) => (a.place ? displayPlace(a.place) : '')));
+  return knownPlaces(list).filter((p) => !RECORD_HIDDEN_PLACES.includes(p) || used.has(p));
+}
+
 /**
  * 기록 화면에서 고를 수 있는 연도(오름차순).
  * 가장 이른 활동의 연도부터 가장 늦은 활동의 연도까지이며, 올해는 기록이 없어도 넣는다.
