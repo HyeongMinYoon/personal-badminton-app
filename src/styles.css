@@ -401,6 +401,107 @@ input:focus-visible,
   gap: 2px;
 }
 
+/* 훈련 활동의 세부 내용 첫 줄 */
+.activity__note {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+
+.activity__arrow {
+  flex-shrink: 0;
+  display: flex;
+  color: var(--ink-muted);
+}
+
+/* 여러 줄을 적는 세부 내용 입력란 */
+.note-input {
+  flex: none;
+  width: 100%;
+  height: auto;
+  min-height: 180px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: inherit;
+  resize: vertical;
+}
+
+/* 집 훈련의 종목별 횟수: 종목 이름 | 숫자 입력 | 회 */
+.count-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.count-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.count-field__label {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.count-field__input {
+  text-align: right;
+  padding: 0 14px;
+}
+
+.count-field__input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.count-field__unit {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* 헬스 종목 줄: 종목 이름 | 횟수 × 세트 */
+.gym-entry {
+  min-height: 56px;
+  justify-content: space-between;
+}
+
+.gym-entry__name {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.gym-entry__count {
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 헬스 종목 입력의 횟수와 세트: 나란히 같은 폭 */
+.gym-form__numbers {
+  display: flex;
+  gap: 12px;
+}
+
+.gym-form__number {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.note-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .activity__count {
   flex-shrink: 0;
   font-size: 15px;
@@ -959,19 +1060,6 @@ input:focus-visible,
   color: var(--ink-muted);
 }
 
-/* 캘린더 화면 아래의 예시 기록 지우기 */
-.sample-clear {
-  margin: 4px 20px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.sample-clear .confirm {
-  width: 100%;
-  padding-top: 8px;
-}
-
 /* ── 삭제 다시 묻기 ── */
 .confirm {
   display: flex;
@@ -1192,23 +1280,48 @@ input:focus-visible,
 }
 
 .stat-table thead th {
-  height: 24px;
-  font-size: 12px;
+  height: 40px;
   font-weight: 400;
-  line-height: 16px;
   text-align: right;
-  color: var(--ink-dim);
   white-space: nowrap;
 }
 
+.stat-table thead th:first-child {
+  text-align: left;
+}
+
 .stat-table thead th:nth-child(2) {
-  width: 76px;
-  padding-right: 12px;
+  width: 62px;
+  padding-right: 10px;
 }
 
 .stat-table thead th:nth-child(3),
 .stat-table thead th:nth-child(4) {
-  width: 58px;
+  width: 66px;
+}
+
+/* 머리글을 누르면 그 값이 큰 사람부터 줄 세운다. 고른 머리글은 진하게, 아래 화살표와 함께 보여준다. */
+.stat-table__sort {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+
+.stat-table__sort--on {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stat-table__sort--on::after {
+  content: '';
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
 }
 
 .stat-table tbody tr {
@@ -1233,8 +1346,11 @@ input:focus-visible,
 
 .stat-table__record {
   display: block;
+  overflow: hidden;
   font-size: 12px;
   line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-dim);
 }
 
@@ -1245,7 +1361,7 @@ input:focus-visible,
 }
 
 .stat-table tbody td:nth-child(2) {
-  padding-right: 12px;
+  padding-right: 10px;
 }
 
 .stat-table__rate {
@@ -1264,6 +1380,27 @@ input:focus-visible,
 .stat-table__bar {
   border-radius: 3px;
   background: var(--game);
+}
+
+/* 폭이 좁은 화면: 카드 안쪽 여백과 승률 칸을 줄여 이름 칸을 넓힌다. */
+@media (max-width: 359px) {
+  .stat-card {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .stat-table__record {
+    font-size: 11px;
+  }
+
+  .stat-table thead th:nth-child(2) {
+    width: 60px;
+    padding-right: 8px;
+  }
+
+  .stat-table tbody td:nth-child(2) {
+    padding-right: 8px;
+  }
 }
 
 .page__note {
@@ -1332,20 +1469,22 @@ input:focus-visible,
 }
 
 .basics__list {
+  /* 카드 사이 간격. 놓을 자리를 알려주는 선을 이 간격의 가운데에 그린다. */
+  --gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--gap);
 }
 
 .basics__list--dim {
-  gap: 6px;
+  --gap: 6px;
 }
 
 .basics__list--mastered {
-  gap: 0;
+  --gap: 0px;
 }
 
 /* 카드가 없는 구역의 빈 자리. 카드를 끌어다 놓을 곳을 보여준다. */
@@ -1358,8 +1497,32 @@ input:focus-visible,
 
 /* 카드 한 장: 왼쪽은 글(누르면 수정), 오른쪽은 끌어서 옮기는 손잡이 */
 .basic {
+  position: relative;
   display: flex;
   align-items: stretch;
+}
+
+/* 끌고 있는 카드를 놓으면 들어갈 자리: 카드 위나 아래 간격의 가운데에 그리는 선 */
+.basic--drop-before::before,
+.basic--drop-after::after {
+  content: '';
+  position: absolute;
+  /* 손가락을 따라다니는 카드(40)보다 위에 그려 가려지지 않게 한다. */
+  z-index: 41;
+  left: -8px;
+  right: -8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.basic--drop-before::before {
+  top: calc(var(--gap) / -2 - 2px);
+}
+
+.basic--drop-after::after {
+  bottom: calc(var(--gap) / -2 - 2px);
 }
 
 .basic__main {

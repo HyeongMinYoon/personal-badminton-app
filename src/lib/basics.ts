@@ -13,6 +13,11 @@ export interface BasicCard {
   createdAt: string;
   /** 다른 구역으로 마지막으로 옮긴 시각. 옮긴 적이 없으면 없다. */
   movedAt?: string;
+  /**
+   * 구역 안에서의 자리(0부터). 카드를 끌어 놓을 때 그 구역의 모든 카드에 다시 매긴다.
+   * 한 번도 자리를 정하지 않은 카드에는 없고, 자리가 있는 카드 아래에 시각 순서로 놓인다.
+   */
+  order?: number;
 }
 
 /** 한 줄에 적을 수 있는 가장 긴 글자 수. */
@@ -48,11 +53,32 @@ export function renameBasic(list: readonly BasicCard[], id: string, text: string
 }
 
 /**
- * id가 같은 카드를 다른 구역으로 옮긴 새 목록을 돌려준다.
- * 옮긴 시각을 남겨 그 구역의 맨 아래에 놓이게 한다. 같은 구역이면 바꾸지 않는다.
+ * id가 같은 카드를 status 구역의 index번째 자리(0부터, 그 카드를 뺀 나머지 기준)에 놓은 새 목록을 돌려준다.
+ * 같은 구역 안에서 순서만 바꿀 수도 있고, 다른 구역의 원하는 자리에 놓을 수도 있다.
+ * index가 카드 수보다 크면 맨 아래에 놓는다. 놓은 구역의 카드에는 위에서부터 0, 1, 2…를 order로 매긴다.
+ * 구역이 바뀌면 옮긴 시각을 남긴다. 자리가 그대로면 아무것도 바꾸지 않는다.
  */
-export function moveBasic(list: readonly BasicCard[], id: string, status: BasicStatus, now: Date = new Date()): BasicCard[] {
-  return list.map((c) => (c.id === id && c.status !== status ? { ...c, status, movedAt: now.toISOString() } : c));
+export function placeBasic(
+  list: readonly BasicCard[],
+  id: string,
+  status: BasicStatus,
+  index: number,
+  now: Date = new Date(),
+): BasicCard[] {
+  const card = list.find((c) => c.id === id);
+  if (!card) return [...list];
+  const current = basicsByStatus(list)[status];
+  const others = current.filter((c) => c.id !== id);
+  const at = Number.isNaN(index) ? others.length : Math.max(0, Math.min(Math.floor(index), others.length));
+  const changed = card.status !== status;
+  if (!changed && current[at]?.id === id) return [...list];
+  const orderOf = new Map([...others.slice(0, at), card, ...others.slice(at)].map((c, i) => [c.id, i]));
+  return list.map((c) => {
+    const order = orderOf.get(c.id);
+    if (order === undefined) return c;
+    if (c.id === id && changed) return { ...c, status, order, movedAt: now.toISOString() };
+    return c.order === order ? c : { ...c, order };
+  });
 }
 
 /** id가 같은 카드 한 장만 뺀 새 목록을 돌려준다. */
@@ -65,10 +91,18 @@ function placedAt(c: BasicCard): string {
   return c.movedAt ?? c.createdAt;
 }
 
-/** 구역별 카드. 각 구역은 그 구역에 놓인 순서(만들었거나 옮겨 온 순서)다. */
+/** 표시 순서 비교: 자리(order)가 있는 카드가 먼저이고 작은 수부터, 자리가 없는 카드는 그 뒤에 시각 순서로 놓는다. */
+function byPlace(a: BasicCard, b: BasicCard): number {
+  if (a.order !== undefined && b.order !== undefined && a.order !== b.order) return a.order - b.order;
+  if (a.order !== undefined && b.order === undefined) return -1;
+  if (a.order === undefined && b.order !== undefined) return 1;
+  return placedAt(a).localeCompare(placedAt(b)) || a.createdAt.localeCompare(b.createdAt);
+}
+
+/** 구역별 카드. 각 구역은 사용자가 정한 자리 순서이고, 자리를 정하지 않은 카드는 만들었거나 옮겨 온 순서로 그 아래에 온다. */
 export function basicsByStatus(list: readonly BasicCard[]): Record<BasicStatus, BasicCard[]> {
   const groups: Record<BasicStatus, BasicCard[]> = { active: [], dim: [], mastered: [] };
-  const sorted = [...list].sort((a, b) => placedAt(a).localeCompare(placedAt(b)) || a.createdAt.localeCompare(b.createdAt));
+  const sorted = [...list].sort(byPlace);
   for (const c of sorted) groups[c.status].push(c);
   return groups;
 }

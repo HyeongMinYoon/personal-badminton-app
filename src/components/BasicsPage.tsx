@@ -16,7 +16,8 @@ interface Props {
   cards: BasicCard[];
   onAdd: (text: string) => void;
   onRename: (id: string, text: string) => void;
-  onMove: (id: string, status: BasicStatus) => void;
+  /** 카드를 status 구역의 index번째 자리(0부터, 그 카드를 뺀 나머지 기준)에 놓는다. */
+  onPlace: (id: string, status: BasicStatus, index: number) => void;
   onDelete: (id: string) => void;
 }
 
@@ -24,10 +25,12 @@ interface Props {
 interface Drag {
   id: string;
   text: string;
-  /** 끌기 시작한 구역 */
+  /** 끌기 시작한 구역과 그 구역 안의 자리 */
   from: BasicStatus;
-  /** 지금 손가락 아래에 있는 구역. 손을 떼면 이 구역으로 옮긴다. */
+  fromIndex: number;
+  /** 지금 손가락 아래에 있는 구역과 그 구역 안의 자리. 손을 떼면 여기에 놓는다. */
   over: BasicStatus;
+  index: number;
   x: number;
   y: number;
   /** 손가락과 카드 왼쪽 위 모서리의 거리. 끄는 동안 카드가 손가락에 붙어 있게 한다. */
@@ -45,10 +48,10 @@ const TABBAR_H = 56;
 
 /**
  * 기본기 화면. 한 줄 카드를 Main, Future, Done 구역에 나눠 보여준다.
- * 카드 오른쪽 손잡이를 끌어 다른 구역에 놓으면 그 구역으로 옮긴다.
+ * 카드 오른쪽 손잡이를 끌어 놓으면 그 자리로 옮긴다. 다른 구역으로도, 같은 구역 안의 위아래로도 옮길 수 있다.
  * 카드를 누르면 글을 고치거나 지우고, 아래 입력란으로 카드를 더한다.
  */
-export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) {
+export function BasicsPage({ cards, onAdd, onRename, onPlace, onDelete }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -97,6 +100,21 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
     return best;
   };
 
+  /**
+   * 세로 위치 y에 놓으면 들어갈 구역과 자리. 자리는 그 구역에서 끌고 있는 카드를 뺀 나머지 가운데
+   * 세로 중심이 y보다 위에 있는 카드의 수다. 그리는 중인 목록이 아니라 화면의 실제 위치로 계산한다.
+   */
+  const targetAt = (y: number, dragId: string): { over: BasicStatus; index: number } => {
+    const over = sectionAt(y);
+    let index = 0;
+    for (const el of sectionRefs.current[over]?.querySelectorAll<HTMLElement>('li.basic') ?? []) {
+      if (el.dataset.id === dragId) continue;
+      const r = el.getBoundingClientRect();
+      if (y > r.top + r.height / 2) index += 1;
+    }
+    return { over, index };
+  };
+
   // 끄는 동안 손가락이 화면 위아래 끝에 가까우면 화면을 따라 움직여 가려진 구역까지 갈 수 있게 한다.
   useEffect(() => {
     if (!dragging) return;
@@ -109,7 +127,7 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
         // 끝에 가까울수록 빠르게: 속도 = 끝으로 들어간 깊이 / 5, 최대 SCROLL_MAX
         const speed = Math.sign(depth) * Math.min(SCROLL_MAX, Math.ceil(Math.abs(depth) / 5));
         window.scrollBy(0, speed);
-        setDrag((d) => (d ? { ...d, over: sectionAt(y) } : d));
+        setDrag((d) => (d ? { ...d, ...targetAt(y, d.id) } : d));
       }
       frame = requestAnimationFrame(tick);
     };
@@ -117,12 +135,12 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
     return () => cancelAnimationFrame(frame);
   }, [dragging]);
 
-  const move = (card: Pick<BasicCard, 'id' | 'text'>, to: BasicStatus) => {
-    onMove(card.id, to);
-    setMessage(`${card.text}: ${STATUS_LABEL[to]} 구역으로 옮김`);
+  const place = (card: Pick<BasicCard, 'id' | 'text'>, to: BasicStatus, index: number) => {
+    onPlace(card.id, to, index);
+    setMessage(`${card.text}: ${STATUS_LABEL[to]} ${index + 1}번째로 옮김`);
   };
 
-  const startDrag = (e: PointerEvent<HTMLButtonElement>, card: BasicCard) => {
+  const startDrag = (e: PointerEvent<HTMLButtonElement>, card: BasicCard, index: number) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const item = e.currentTarget.closest('li');
     if (!item) return;
@@ -134,7 +152,9 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
       id: card.id,
       text: card.text,
       from: card.status,
+      fromIndex: index,
       over: card.status,
+      index,
       x: e.clientX,
       y: e.clientY,
       dx: e.clientX - r.left,
@@ -146,25 +166,27 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
   const moveDrag = (e: PointerEvent) => {
     if (!drag) return;
     pointerY.current = e.clientY;
-    setDrag({ ...drag, x: e.clientX, y: e.clientY, over: sectionAt(e.clientY) });
+    setDrag({ ...drag, x: e.clientX, y: e.clientY, ...targetAt(e.clientY, drag.id) });
   };
 
   const endDrag = (e: PointerEvent) => {
     if (!drag) return;
-    const to = sectionAt(e.clientY);
+    const to = targetAt(e.clientY, drag.id);
     setDrag(null);
-    if (to !== drag.from) move(drag, to);
+    if (to.over !== drag.from || to.index !== drag.fromIndex) place(drag, to.over, to.index);
   };
 
-  // 손잡이의 키보드 조작: 위아래 방향키로 이웃한 구역에 옮긴다.
-  const onGripKey = (e: KeyboardEvent, card: BasicCard) => {
+  // 손잡이의 키보드 조작: 위아래 방향키로 구역 안에서 한 칸씩 옮기고, 구역의 끝에서는 이웃한 구역으로 넘어간다.
+  const onGripKey = (e: KeyboardEvent, card: BasicCard, index: number, count: number) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (step === 0) return;
     e.preventDefault();
-    const to = neighborStatus(card.status, step);
+    const inside = index + step >= 0 && index + step < count;
+    const to = inside ? card.status : neighborStatus(card.status, step);
     if (!to) return;
     refocus.current = card.id;
-    move(card, to);
+    // 아래 구역으로 넘어가면 그 구역의 맨 위, 위 구역으로 넘어가면 맨 아래에 놓는다.
+    place(card, to, inside ? index + step : step === 1 ? 0 : cards.filter((c) => c.status === to).length);
   };
 
   const editing = editingId ? cards.find((c) => c.id === editingId) ?? null : null;
@@ -199,6 +221,16 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
   }
 
   const groups = basicsByStatus(cards);
+  /**
+   * 놓을 자리를 알려주는 선을 그릴 카드와 방향. 끌고 있는 카드를 뺀 나머지 가운데 index번째 카드의 위,
+   * 맨 아래에 놓을 때는 마지막 카드의 아래다. 놓아도 자리가 그대로면 선을 그리지 않는다.
+   */
+  const dropMark = (() => {
+    if (!drag || (drag.over === drag.from && drag.index === drag.fromIndex)) return null;
+    const others = groups[drag.over].filter((c) => c.id !== drag.id);
+    if (others.length === 0) return null;
+    return drag.index < others.length ? { id: others[drag.index].id, side: 'before' } : { id: others[others.length - 1].id, side: 'after' };
+  })();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!cleanText(text)) return;
@@ -227,8 +259,12 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
             <div className="basics__empty" />
           ) : (
             <ul className={`basics__list basics__list--${status}`}>
-              {groups[status].map((c) => (
-                <li key={c.id} className={`basic basic--${status}${drag?.id === c.id ? ' basic--lifted' : ''}`}>
+              {groups[status].map((c, i) => (
+                <li
+                  key={c.id}
+                  data-id={c.id}
+                  className={`basic basic--${status}${drag?.id === c.id ? ' basic--lifted' : ''}${dropMark?.id === c.id ? ` basic--drop-${dropMark.side}` : ''}`}
+                >
                   <button className="basic__main" type="button" onClick={() => setEditingId(c.id)}>
                     <span className="basic__text">{c.text}</span>
                   </button>
@@ -241,11 +277,11 @@ export function BasicsPage({ cards, onAdd, onRename, onMove, onDelete }: Props) 
                     type="button"
                     aria-label={`${c.text} 옮기기`}
                     aria-keyshortcuts="ArrowUp ArrowDown"
-                    onPointerDown={(e) => startDrag(e, c)}
+                    onPointerDown={(e) => startDrag(e, c, i)}
                     onPointerMove={moveDrag}
                     onPointerUp={endDrag}
                     onPointerCancel={() => setDrag(null)}
-                    onKeyDown={(e) => onGripKey(e, c)}
+                    onKeyDown={(e) => onGripKey(e, c, i, groups[status].length)}
                   >
                     <GripIcon />
                   </button>

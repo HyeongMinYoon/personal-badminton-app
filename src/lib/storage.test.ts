@@ -125,14 +125,18 @@ describe('저장', () => {
     const data = parseData(
       JSON.stringify({
         basics: [
-          { id: 'b1', text: '라켓 들고 기다리기', status: 'dim', movedAt: 7 },
+          { id: 'b1', text: '라켓 들고 기다리기', status: 'dim', movedAt: 7, order: 'x' },
+          { id: 'b5', text: '자리가 있는 카드', status: 'active', order: 2 },
           { id: 'b2', text: '   ', status: 'active' },
           { id: 'b3', text: '클리어는 길게', status: 'done' },
           { text: '아이디 없음', status: 'active' },
         ],
       }),
     );
-    expect(data.basics).toEqual([{ id: 'b1', text: '라켓 들고 기다리기', status: 'dim', createdAt: '' }]);
+    expect(data.basics).toEqual([
+      { id: 'b1', text: '라켓 들고 기다리기', status: 'dim', createdAt: '' },
+      { id: 'b5', text: '자리가 있는 카드', status: 'active', createdAt: '', order: 2 },
+    ]);
     expect(parseData(JSON.stringify({ schemaVersion: 1 })).basics).toEqual([]);
   });
 
