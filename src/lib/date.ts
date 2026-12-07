@@ -48,13 +48,6 @@ export function careerLabel(startDate: ISODate, today: ISODate): string {
   return n >= 0 ? `D+${n}` : `D${n}`;
 }
 
-/** 입문일 입력의 기본값: 오늘 이전의 가장 최근 8월 21일. 연도는 사용자가 확인한다. */
-export function defaultStartDate(today: ISODate): ISODate {
-  const year = Number(today.slice(0, 4));
-  const thisYear = isoFromParts(year, 8, 21);
-  return thisYear <= today ? thisYear : isoFromParts(year - 1, 8, 21);
-}
-
 export interface DayCell {
   iso: ISODate;
   day: number;
@@ -95,11 +88,6 @@ export function formatKoreanDate(iso: ISODate): string {
   if (!p) return iso;
   const weekday = WEEKDAYS[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()];
   return `${p.month}월 ${p.day}일 (${weekday})`;
-}
-
-/** '2025.08.21' */
-export function formatDotDate(iso: ISODate): string {
-  return iso.replaceAll('-', '.');
 }
 
 export { WEEKDAYS };

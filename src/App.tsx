@@ -54,11 +54,7 @@ export default function App() {
   return (
     <main className="app">
       <div className="top">
-        <CareerHeader
-          startDate={data.startDate}
-          today={today}
-          onSaveStartDate={(startDate) => update({ ...data, startDate })}
-        />
+        <CareerHeader today={today} />
         <button className="review-btn" type="button" onClick={() => setView('review')}>
           <span className="review-btn__icon">
             <Note />
