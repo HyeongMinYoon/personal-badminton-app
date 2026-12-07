@@ -3,7 +3,6 @@ import { BasicsPage } from './components/BasicsPage';
 import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
-import { DeleteButton } from './components/DeleteButton';
 import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { MonthSummary } from './components/MonthSummary';
@@ -17,7 +16,7 @@ import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { withRoster } from './lib/roster';
-import { hasSample, refreshSample, withoutSample } from './lib/sample';
+import { withoutSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
@@ -27,9 +26,9 @@ import { setActivityDrills, setActivityNote, type DrillCounts } from './lib/trai
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     const loaded = loadData();
-    // 미리 등록하는 사람과 예시 기록을 판마다 한 번만 넣고, 예전 판의 예시 기록은 새 판으로 바꾼다.
-    // 예시 경기가 등록한 사람을 쓰므로 사람을 먼저 넣는다. 저장에 실패해도 화면에는 보여준다.
-    const seeded = refreshSample(withRoster(loaded));
+    // 미리 등록하는 사람을 판마다 한 번만 넣고, 예전 판이 넣어 둔 예시 기록은 지운다.
+    // 직접 적은 기록은 건드리지 않는다. 저장에 실패해도 화면에는 보여준다.
+    const seeded = withoutSample(withRoster(loaded));
     if (seeded !== loaded) saveData(seeded);
     return seeded;
   });
@@ -84,7 +83,6 @@ export default function App() {
       recordsPlace ? placeMonthStats(data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month) : null,
     [data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month],
   );
-  const sampleShown = useMemo(() => hasSample(data), [data]);
   const openActivity = openId ? data.activities.find((a) => a.id === openId && (a.type === 'game' || a.type === 'training')) ?? null : null;
 
   const shiftMonth = useCallback((step: 1 | -1) => setShown((s) => addMonths(s.year, s.month, step)), []);
@@ -163,10 +161,6 @@ export default function App() {
 
   const deleteBasicCard = (id: string) => {
     update((d) => ({ ...d, basics: removeBasic(d.basics, id) }));
-  };
-
-  const clearSample = () => {
-    update((d) => withoutSample(d));
   };
 
   const changeTab = (next: Tab) => {
@@ -286,11 +280,6 @@ export default function App() {
           onSelect={setSelected}
         />
         <MonthSummary month={shown.month} summary={summary} />
-        {sampleShown && (
-          <div className="sample-clear">
-            <DeleteButton quiet label="예시 기록 지우기" confirmLabel="지우기" question="예시 기록을 모두 지울까요?" onConfirm={clearSample} />
-          </div>
-        )}
         {selected && (
           <DaySheet
             key={selected}

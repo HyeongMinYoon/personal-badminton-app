@@ -1060,19 +1060,6 @@ input:focus-visible,
   color: var(--ink-muted);
 }
 
-/* 캘린더 화면 아래의 예시 기록 지우기 */
-.sample-clear {
-  margin: 4px 20px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.sample-clear .confirm {
-  width: 100%;
-  padding-top: 8px;
-}
-
 /* ── 삭제 다시 묻기 ── */
 .confirm {
   display: flex;

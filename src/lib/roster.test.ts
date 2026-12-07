@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { peopleAt } from './matches';
 import { ROSTER_VERSION, rosterPeople, withRoster } from './roster';
-import { withoutSample, withSample } from './sample';
+import { withoutSample } from './sample';
 import { emptyData, parseData } from './storage';
 
 const CLUB = ['기봉 행님', '민주', '성철 행님', '수민', '시명 행님', '재환', '주빈', '준혁 행님', '형권 행님', '회장님'];
@@ -37,9 +37,11 @@ describe('미리 등록하는 사람', () => {
     expect(next.rosterVersion).toBe(ROSTER_VERSION);
   });
 
-  it('직접 등록한 사람보다 앞에 오고, 예시 기록을 지워도 남는다', () => {
-    const seeded = withSample(withRoster(emptyData()));
+  it('예시 기록을 지워도 남는다', () => {
+    const seeded = withRoster(emptyData());
+    const withOld = { ...seeded, activities: [{ id: 'sample-a1', date: '2026-12-02', type: 'game' as const, place: '수도클럽', createdAt: '1' }] };
     expect(peopleAt(seeded.people, '수도클럽').map((p) => p.name)).toEqual(CLUB);
-    expect(withoutSample(seeded).people).toEqual(rosterPeople());
+    expect(withoutSample(withOld).people).toEqual(rosterPeople());
+    expect(withoutSample(withOld).activities).toEqual([]);
   });
 });
