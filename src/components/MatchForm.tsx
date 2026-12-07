@@ -18,6 +18,8 @@ interface Props {
   placeLabel: string;
   onAddPerson: (name: string) => void;
   onSave: (input: MatchInput) => void;
+  /** 저장한 경기를 고칠 때만 넘긴다. 있으면 삭제 버튼을 보여준다. */
+  onDelete?: () => void;
 }
 
 const RESULTS: MatchResult[] = ['win', 'loss'];
@@ -26,7 +28,7 @@ const RESULTS: MatchResult[] = ['win', 'loss'];
 const SCORE_LABEL: Record<MatchResult, string> = { win: '상대 팀 점수', loss: '우리 팀 점수' };
 
 /** 경기 한 판의 입력 화면. 승패와 패한 팀 점수만으로 저장할 수 있고 선수는 비워둘 수 있다. */
-export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Props) {
+export function MatchForm({ match, people, placeLabel, onAddPerson, onSave, onDelete }: Props) {
   const [result, setResult] = useState<MatchResult | null>(match?.result ?? null);
   const [score, setScore] = useState(match ? String(match.loserScore) : '');
   const [partnerId, setPartnerId] = useState<string | null>(match?.partnerId ?? null);
@@ -182,6 +184,11 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
       <button className="btn btn--primary btn--block" type="button" disabled={!ready} onClick={save}>
         저장
       </button>
+      {onDelete && (
+        <button className="btn btn--block btn--danger" type="button" onClick={onDelete}>
+          삭제
+        </button>
+      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { TabBar, type Tab } from './components/TabBar';
 import { activitiesOn, createActivity, knownPlaces, typesByDate, type ActivityType } from './lib/activities';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
-import { addPerson, createMatch, matchCounts, matchesOf, updateMatch, type MatchInput } from './lib/matches';
+import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { loadData, saveData, type AppData } from './lib/storage';
 
 /** 본문을 아직 만들지 않은 메뉴의 안내. 각 화면은 해당 기능 작업에서 채운다. */
@@ -65,6 +65,11 @@ export default function App() {
       ...d,
       matches: matchId ? updateMatch(d.matches, matchId, input) : [...d.matches, createMatch(activityId, input)],
     }));
+  };
+
+  // 경기 기록만 지운다. 활동과 장소별 사람 목록은 그대로 둔다.
+  const deleteMatch = (matchId: string) => {
+    update((d) => ({ ...d, matches: removeMatch(d.matches, matchId) }));
   };
 
   const registerPerson = (name: string, place: string | null) => {
@@ -145,6 +150,7 @@ export default function App() {
             matches={matchesOf(data.matches, openActivity.id)}
             people={data.people}
             onSaveMatch={(matchId, input) => saveMatch(openActivity.id, matchId, input)}
+            onDeleteMatch={deleteMatch}
             onAddPerson={(name) => registerPerson(name, openActivity.place)}
             onBack={() => setOpenId(null)}
           />

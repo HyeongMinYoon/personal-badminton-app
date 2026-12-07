@@ -21,6 +21,7 @@ interface Props {
   people: Person[];
   /** matchId가 null이면 새 경기를 더하고, 아니면 그 경기를 고친다. */
   onSaveMatch: (matchId: string | null, input: MatchInput) => void;
+  onDeleteMatch: (matchId: string) => void;
   onAddPerson: (name: string) => void;
   onBack: () => void;
 }
@@ -37,7 +38,7 @@ function playersLine(match: Match, people: Person[]): string {
 }
 
 /** 게임 활동 하나의 상세: 날짜, 장소, 경기 수, 경기 목록과 경기 입력. */
-export function GameDetail({ activity, matches, people, onSaveMatch, onAddPerson, onBack }: Props) {
+export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onBack }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -78,6 +79,15 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onAddPerson
             onSaveMatch(editingMatch ? editingMatch.id : null, input);
             setEditing(null);
           }}
+          onDelete={
+            editingMatch
+              ? () => {
+                  if (!window.confirm('이 경기를 삭제할까요?')) return;
+                  onDeleteMatch(editingMatch.id);
+                  setEditing(null);
+                }
+              : undefined
+          }
         />
       </div>
     );
