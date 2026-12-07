@@ -13,6 +13,7 @@ import { createBasic, moveBasic, removeBasic, renameBasic, type BasicStatus } fr
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
+import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
 
@@ -59,6 +60,12 @@ export default function App() {
   const summary = useMemo(
     () => monthSummary(data.activities, data.matches, shown.year, shown.month),
     [data.activities, data.matches, shown.year, shown.month],
+  );
+  // 기록 화면에서 고른 장소와 연·월의 경기 집계. 장소를 고르기 전에는 계산하지 않는다.
+  const recordsStats = useMemo(
+    () =>
+      recordsPlace ? placeMonthStats(data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month) : null,
+    [data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month],
   );
   const openActivity = openId ? data.activities.find((a) => a.id === openId && a.type === 'game') ?? null : null;
 
@@ -137,6 +144,7 @@ export default function App() {
             years={years}
             period={recordsPeriod}
             onPeriodChange={setRecordsPeriod}
+            stats={recordsStats}
           />
         </main>
         <TabBar current={tab} onChange={changeTab} />

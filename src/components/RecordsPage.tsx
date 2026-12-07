@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import type { PlaceMonthStats } from '../lib/stats';
 import { ChevronDown } from './icons';
+import { StatCards } from './StatCards';
 
 /** 기록 화면에서 보는 연·월 */
 export interface RecordsPeriod {
@@ -17,15 +19,17 @@ interface Props {
   years: number[];
   period: RecordsPeriod;
   onPeriodChange: (period: RecordsPeriod) => void;
+  /** 고른 장소와 연·월의 경기 집계. 장소를 고르지 않았으면 null */
+  stats: PlaceMonthStats | null;
 }
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /**
  * 기록 화면. 상단에서 장소를 먼저 고르고, 장소를 고르면 그 아래에서 연도와 월을 고른다.
- * 고른 조건의 게임 기록 목록은 표시할 내용을 정한 뒤 이 아래에 더한다.
+ * 고른 조건의 게임 경기를 분석한 카드를 그 아래에 보여준다.
  */
-export function RecordsPage({ places, place, onPlaceChange, years, period, onPeriodChange }: Props) {
+export function RecordsPage({ places, place, onPlaceChange, years, period, onPeriodChange, stats }: Props) {
   return (
     <div className="page">
       <h1 className="page__title">기록</h1>
@@ -57,6 +61,7 @@ export function RecordsPage({ places, place, onPlaceChange, years, period, onPer
           </SelectBox>
         </div>
       )}
+      {stats && <StatCards stats={stats} />}
     </div>
   );
 }

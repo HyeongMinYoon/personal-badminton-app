@@ -1091,6 +1091,160 @@ input:focus-visible,
   margin-top: 0;
 }
 
+/* 기록 화면의 분석 카드 */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stat-card {
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.stat-card__title {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.stat-card__count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card .detail__empty {
+  padding: 4px 0;
+}
+
+.stat-tiles {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat-tiles__tile {
+  height: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--ground);
+}
+
+.stat-tiles__value {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tiles__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+
+/* 사람별 표: 이름 | 승률(숫자와 막대) | 평균 득점 | 평균 실점 */
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-table th,
+.stat-table td {
+  padding: 0;
+}
+
+.stat-table thead th {
+  height: 24px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: right;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.stat-table thead th:nth-child(2) {
+  width: 76px;
+  padding-right: 12px;
+}
+
+.stat-table thead th:nth-child(3),
+.stat-table thead th:nth-child(4) {
+  width: 58px;
+}
+
+.stat-table tbody tr {
+  height: 48px;
+  border-top: 1px solid var(--rule);
+}
+
+.stat-table tbody th {
+  text-align: left;
+  font-weight: 400;
+}
+
+.stat-table__name {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-table__record {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+
+.stat-table tbody td {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.stat-table tbody td:nth-child(2) {
+  padding-right: 12px;
+}
+
+.stat-table__rate {
+  display: block;
+  line-height: 20px;
+}
+
+.stat-table__track {
+  margin-top: 4px;
+  height: 6px;
+  display: flex;
+  border-radius: 3px;
+  background: var(--ground);
+}
+
+.stat-table__bar {
+  border-radius: 3px;
+  background: var(--game);
+}
+
 .page__note {
   margin: 0;
   font-size: 14px;
