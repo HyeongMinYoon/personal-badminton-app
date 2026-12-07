@@ -728,6 +728,65 @@ input:focus-visible,
   line-height: 36px;
 }
 
+/* 기록 화면의 장소 선택 상자 */
+.place-select {
+  position: relative;
+  margin-top: 8px;
+  height: 60px;
+  display: block;
+  border: 1px solid var(--ink-out);
+  border-radius: 14px;
+}
+
+.place-select:focus-within {
+  outline: 2px solid var(--game);
+  outline-offset: 2px;
+}
+
+.place-select__label {
+  position: absolute;
+  top: 9px;
+  left: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.place-select__input {
+  width: 100%;
+  height: 100%;
+  padding: 24px 48px 0 16px;
+  border: 0;
+  border-radius: 14px;
+  outline: none;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.place-select__input--empty {
+  color: var(--ink-muted);
+}
+
+.place-select__icon {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
 .page__note {
   margin: 0;
   font-size: 14px;

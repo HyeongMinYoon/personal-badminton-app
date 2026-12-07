@@ -3,6 +3,7 @@ import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
 import { GameDetail } from './components/GameDetail';
+import { RecordsPage } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesOn, createActivity, knownPlaces, typesByDate, type ActivityType } from './lib/activities';
 import { addMonths, toISODate, type ISODate } from './lib/date';
@@ -10,8 +11,7 @@ import { addPerson, createMatch, matchCounts, matchesOf, updateMatch, type Match
 import { loadData, saveData, type AppData } from './lib/storage';
 
 /** 본문을 아직 만들지 않은 메뉴의 안내. 각 화면은 해당 기능 작업에서 채운다. */
-const PAGES: Record<Exclude<Tab, 'calendar'>, { title: string; note: string }> = {
-  records: { title: '기록', note: '이전 게임 기록을 모아보는 화면입니다. 표시할 내용은 정한 뒤 구현합니다.' },
+const PAGES: Record<Exclude<Tab, 'calendar' | 'records'>, { title: string; note: string }> = {
   basics: { title: '기본기', note: '레슨이나 경기 직전에 볼 한 줄 카드를 모아두는 화면입니다. 카드 작성과 상태 지정은 기본기 작업에서 구현합니다.' },
   expenses: { title: '지출', note: '결제 기록과 합계를 보는 화면입니다. 지출 작업에서 구현합니다.' },
 };
@@ -23,6 +23,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('calendar');
   const [shown, setShown] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
   const [selected, setSelected] = useState<ISODate | null>(null);
+  /** 기록 화면에서 고른 장소. 앱을 켜 둔 동안 유지한다. */
+  const [recordsPlace, setRecordsPlace] = useState<string | null>(null);
   /** 상세 화면을 열어 둔 게임 활동의 id */
   const [openId, setOpenId] = useState<string | null>(null);
   // 한 번의 조작에서 연달아 고쳐도 앞선 변경을 잃지 않도록 최신 데이터를 따로 들고 있는다.
@@ -73,6 +75,17 @@ export default function App() {
     setOpenId(null);
     setTab(next);
   };
+
+  if (tab === 'records') {
+    return (
+      <>
+        <main className="app">
+          <RecordsPage places={places} place={recordsPlace} onChange={setRecordsPlace} />
+        </main>
+        <TabBar current={tab} onChange={changeTab} />
+      </>
+    );
+  }
 
   if (tab !== 'calendar') {
     const page = PAGES[tab];
