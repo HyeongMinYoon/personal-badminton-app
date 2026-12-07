@@ -10,7 +10,7 @@ import { MonthSummary } from './components/MonthSummary';
 import { RecordsPage, type RecordsPeriod } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, type ActivityType } from './lib/activities';
-import { createBasic, moveBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
+import { createBasic, placeBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
@@ -123,8 +123,9 @@ export default function App() {
     update((d) => ({ ...d, basics: renameBasic(d.basics, id, text) }));
   };
 
-  const moveBasicCard = (id: string, status: BasicStatus) => {
-    update((d) => ({ ...d, basics: moveBasic(d.basics, id, status) }));
+  // 카드를 status 구역의 index번째 자리에 놓는다. 같은 구역 안의 순서 바꾸기도 여기서 처리한다.
+  const placeBasicCard = (id: string, status: BasicStatus, index: number) => {
+    update((d) => ({ ...d, basics: placeBasic(d.basics, id, status, index) }));
   };
 
   const deleteBasicCard = (id: string) => {
@@ -183,7 +184,7 @@ export default function App() {
       <>
         <main className="app">
           {saveAlert && <div className="top">{saveAlert}</div>}
-          <BasicsPage cards={data.basics} onAdd={addBasic} onRename={renameBasicCard} onMove={moveBasicCard} onDelete={deleteBasicCard} />
+          <BasicsPage cards={data.basics} onAdd={addBasic} onRename={renameBasicCard} onPlace={placeBasicCard} onDelete={deleteBasicCard} />
         </main>
         <TabBar current={tab} onChange={changeTab} />
       </>

@@ -113,6 +113,8 @@ function parseBasic(v: unknown): BasicCard | null {
   const card: BasicCard = { ...b, id: b.id, text, status: b.status, createdAt: typeof b.createdAt === 'string' ? b.createdAt : '' };
   // 옮긴 시각은 글자일 때만 남긴다.
   if (typeof b.movedAt !== 'string') delete card.movedAt;
+  // 구역 안의 자리는 유한한 수일 때만 남긴다.
+  if (typeof b.order !== 'number' || !Number.isFinite(b.order)) delete card.order;
   return card;
 }
 

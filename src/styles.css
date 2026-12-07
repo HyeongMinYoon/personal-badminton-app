@@ -1332,20 +1332,22 @@ input:focus-visible,
 }
 
 .basics__list {
+  /* 카드 사이 간격. 놓을 자리를 알려주는 선을 이 간격의 가운데에 그린다. */
+  --gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--gap);
 }
 
 .basics__list--dim {
-  gap: 6px;
+  --gap: 6px;
 }
 
 .basics__list--mastered {
-  gap: 0;
+  --gap: 0px;
 }
 
 /* 카드가 없는 구역의 빈 자리. 카드를 끌어다 놓을 곳을 보여준다. */
@@ -1358,8 +1360,32 @@ input:focus-visible,
 
 /* 카드 한 장: 왼쪽은 글(누르면 수정), 오른쪽은 끌어서 옮기는 손잡이 */
 .basic {
+  position: relative;
   display: flex;
   align-items: stretch;
+}
+
+/* 끌고 있는 카드를 놓으면 들어갈 자리: 카드 위나 아래 간격의 가운데에 그리는 선 */
+.basic--drop-before::before,
+.basic--drop-after::after {
+  content: '';
+  position: absolute;
+  /* 손가락을 따라다니는 카드(40)보다 위에 그려 가려지지 않게 한다. */
+  z-index: 41;
+  left: -8px;
+  right: -8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.basic--drop-before::before {
+  top: calc(var(--gap) / -2 - 2px);
+}
+
+.basic--drop-after::after {
+  bottom: calc(var(--gap) / -2 - 2px);
 }
 
 .basic__main {
