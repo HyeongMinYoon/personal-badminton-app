@@ -622,16 +622,11 @@ input:focus-visible,
 }
 
 .match-form__preview {
+  min-height: 28px;
   margin: -4px 0 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-muted);
-}
-
-.match-form__preview strong {
-  margin-right: 6px;
-  font-size: 20px;
-  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
   font-variant-numeric: tabular-nums;
 }
 

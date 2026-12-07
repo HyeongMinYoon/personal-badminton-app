@@ -101,13 +101,13 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
           />
         </label>
       </div>
+      {/* 전체 점수(우리 팀–상대 팀). 값이 없을 때도 자리를 유지해 아래 내용이 밀리지 않게 한다. */}
       <p className="match-form__preview" aria-live="polite">
-        {ready ? (
+        {ready && (
           <>
-            <strong>{scoreText(result, loserScore)}</strong> 우리 팀–상대 팀
+            <span className="visually-hidden">전체 점수, 우리 팀–상대 팀 순서 </span>
+            {scoreText(result, loserScore)}
           </>
-        ) : (
-          '승패와 패한 팀 점수를 넣으면 전체 점수가 표시됩니다.'
         )}
       </p>
 
@@ -116,7 +116,7 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave }: Pr
           파트너
         </h2>
         {people.length === 0 ? (
-          <p className="players__empty">{placeLabel}에 등록한 사람이 없습니다. 아래에서 이름을 추가하세요.</p>
+          <p className="players__empty">등록한 사람 없음</p>
         ) : (
           <div className="chips">
             {people.map((p) => (
