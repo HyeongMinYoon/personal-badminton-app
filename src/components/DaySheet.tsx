@@ -7,6 +7,10 @@ interface Props {
   date: ISODate;
   activities: Activity[];
   places: string[];
+  /** 활동 id별 경기 수. 게임 카드 오른쪽에 표시한다. */
+  matchCounts: Map<string, number>;
+  /** 게임 활동을 눌러 상세 화면을 연다. */
+  onOpen: (activity: Activity) => void;
   onAdd: (place: string, type: ActivityType) => void;
   onClose: () => void;
 }
@@ -17,7 +21,7 @@ const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson'];
 type Step = { name: 'list' } | { name: 'place' } | { name: 'type'; place: string };
 
 /** 날짜를 눌렀을 때 화면 아래에서 열리는 패널: 그날의 활동 목록과 활동 추가. */
-export function DaySheet({ date, activities, places, onAdd, onClose }: Props) {
+export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd, onClose }: Props) {
   const [step, setStep] = useState<Step>({ name: 'list' });
   const [customPlace, setCustomPlace] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -83,15 +87,30 @@ export function DaySheet({ date, activities, places, onAdd, onClose }: Props) {
               <p className="sheet__empty">기록된 활동이 없습니다.</p>
             ) : (
               <ul className="sheet__list">
-                {activities.map((a) => (
-                  <li key={a.id} className={`activity activity--${a.type}`}>
-                    <span className="activity__type">
-                      <span className={`dot dot--${a.type}`} />
-                      {TYPE_LABEL[a.type]}
+                {activities.map((a) => {
+                  const main = (
+                    <span className="activity__main">
+                      <span className="activity__type">
+                        <span className={`dot dot--${a.type}`} />
+                        {TYPE_LABEL[a.type]}
+                      </span>
+                      <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
                     </span>
-                    <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
-                  </li>
-                ))}
+                  );
+                  // 게임은 눌러서 경기 기록을 연다. 다른 종류의 상세는 해당 기능 작업에서 더한다.
+                  return a.type === 'game' ? (
+                    <li key={a.id}>
+                      <button className={`activity activity--open activity--${a.type}`} type="button" onClick={() => onOpen(a)}>
+                        {main}
+                        <span className="activity__count">{matchCounts.get(a.id) ?? 0} 게임</span>
+                      </button>
+                    </li>
+                  ) : (
+                    <li key={a.id} className={`activity activity--${a.type}`}>
+                      {main}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <button className="btn btn--primary btn--block" type="button" onClick={() => setStep({ name: 'place' })}>

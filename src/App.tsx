@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
+import { GameDetail } from './components/GameDetail';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesOn, createActivity, knownPlaces, typesByDate, type ActivityType } from './lib/activities';
 import { addMonths, toISODate, type ISODate } from './lib/date';
+import { addPerson, createMatch, matchCounts, matchesOf, updateMatch, type MatchInput } from './lib/matches';
 import { loadData, saveData, type AppData } from './lib/storage';
 
 /** 본문을 아직 만들지 않은 메뉴의 안내. 각 화면은 해당 기능 작업에서 채운다. */
@@ -21,6 +23,10 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('calendar');
   const [shown, setShown] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
   const [selected, setSelected] = useState<ISODate | null>(null);
+  /** 상세 화면을 열어 둔 게임 활동의 id */
+  const [openId, setOpenId] = useState<string | null>(null);
+  // 한 번의 조작에서 연달아 고쳐도 앞선 변경을 잃지 않도록 최신 데이터를 따로 들고 있는다.
+  const latest = useRef(data);
 
   // 앱을 다시 화면에 띄웠을 때 날짜가 바뀌었으면 구력과 오늘 표시를 갱신한다.
   useEffect(() => {
@@ -31,23 +37,40 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', refresh);
   }, []);
 
-  const update = (next: AppData) => {
+  const update = (change: (prev: AppData) => AppData) => {
+    const next = change(latest.current);
+    latest.current = next;
     setData(next);
     setSaveFailed(!saveData(next));
   };
 
   const types = useMemo(() => typesByDate(data.activities), [data.activities]);
   const places = useMemo(() => knownPlaces(data.activities), [data.activities]);
+  const counts = useMemo(() => matchCounts(data.matches), [data.matches]);
+  const openActivity = openId ? data.activities.find((a) => a.id === openId && a.type === 'game') ?? null : null;
 
   const shiftMonth = useCallback((step: 1 | -1) => setShown((s) => addMonths(s.year, s.month, step)), []);
 
   const addActivity = (place: string, type: ActivityType) => {
     if (!selected) return;
-    update({ ...data, activities: [...data.activities, createActivity({ date: selected, type, place })] });
+    const activity = createActivity({ date: selected, type, place });
+    update((d) => ({ ...d, activities: [...d.activities, activity] }));
+  };
+
+  const saveMatch = (activityId: string, matchId: string | null, input: MatchInput) => {
+    update((d) => ({
+      ...d,
+      matches: matchId ? updateMatch(d.matches, matchId, input) : [...d.matches, createMatch(activityId, input)],
+    }));
+  };
+
+  const registerPerson = (name: string, place: string | null) => {
+    update((d) => ({ ...d, people: addPerson(d.people, name, place).people }));
   };
 
   const changeTab = (next: Tab) => {
     setSelected(null);
+    setOpenId(null);
     setTab(next);
   };
 
@@ -60,6 +83,26 @@ export default function App() {
             <h1 className="page__title">{page.title}</h1>
             <p className="page__note">{page.note}</p>
           </div>
+        </main>
+        <TabBar current={tab} onChange={changeTab} />
+      </>
+    );
+  }
+
+  // 게임 상세를 닫으면 selected가 남아 있어 그날의 활동 목록으로 돌아간다.
+  if (openActivity) {
+    return (
+      <>
+        <main className="app">
+          <GameDetail
+            key={openActivity.id}
+            activity={openActivity}
+            matches={matchesOf(data.matches, openActivity.id)}
+            people={data.people}
+            onSaveMatch={(matchId, input) => saveMatch(openActivity.id, matchId, input)}
+            onAddPerson={(name) => registerPerson(name, openActivity.place)}
+            onBack={() => setOpenId(null)}
+          />
         </main>
         <TabBar current={tab} onChange={changeTab} />
       </>
@@ -92,6 +135,8 @@ export default function App() {
             date={selected}
             activities={activitiesOn(data.activities, selected)}
             places={places}
+            matchCounts={counts}
+            onOpen={(a) => setOpenId(a.id)}
             onAdd={addActivity}
             onClose={() => setSelected(null)}
           />

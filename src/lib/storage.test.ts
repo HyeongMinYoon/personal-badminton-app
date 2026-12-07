@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createActivity } from './activities';
+import { addPerson, createMatch } from './matches';
 import { emptyData, loadData, parseData, saveData, SCHEMA_VERSION, STORAGE_KEY } from './storage';
 
 function memoryStore(initial: Record<string, string> = {}) {
@@ -54,6 +55,39 @@ describe('저장', () => {
     const again = JSON.parse(store.getItem(STORAGE_KEY)!);
     expect(again.expenses).toEqual([{ id: 'e1', amount: 30000 }]);
     expect(again.activities[0].matchIds).toEqual(['m1']);
+  });
+
+  it('경기와 사람을 저장하고 다시 읽는다', () => {
+    const store = memoryStore();
+    const activity = createActivity({ date: '2026-12-10', type: 'game', place: '수도클럽' });
+    const { people, person } = addPerson([], '김민수', '수도클럽');
+    const match = createMatch(activity.id, { result: 'loss', loserScore: 27, partnerId: person!.id, opponentIds: [] });
+    saveData({ ...emptyData(), activities: [activity], matches: [match], people }, store);
+    const loaded = loadData(store);
+    expect(loaded.matches).toEqual([match]);
+    expect(loaded.people).toEqual(people);
+  });
+
+  it('경기와 사람 항목이 없는 예전 데이터도 읽고, 형식이 틀린 경기와 사람은 제외한다', () => {
+    const old = parseData(JSON.stringify({ schemaVersion: 1, startDate: null, activities: [] }));
+    expect(old.matches).toEqual([]);
+    expect(old.people).toEqual([]);
+
+    const data = parseData(
+      JSON.stringify({
+        matches: [
+          { id: 'm1', activityId: 'a', result: 'win', loserScore: 17 },
+          { id: 'm2', activityId: 'a', result: 'draw', loserScore: 17 },
+          { id: 'm3', activityId: 'a', result: 'win', loserScore: -1 },
+          { id: 'm4', activityId: 'a', result: 'loss', loserScore: 1.5 },
+        ],
+        people: [{ id: 'p1', name: '김민수', place: '수도클럽' }, { id: 'p2', name: '' }, 'x'],
+      }),
+    );
+    expect(data.matches).toEqual([
+      { id: 'm1', activityId: 'a', result: 'win', loserScore: 17, partnerId: null, opponentIds: [], createdAt: '' },
+    ]);
+    expect(data.people.map((p) => p.id)).toEqual(['p1']);
   });
 
   it('저장에 실패하면 false를 돌려준다', () => {

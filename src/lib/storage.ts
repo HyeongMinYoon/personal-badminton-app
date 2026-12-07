@@ -1,5 +1,6 @@
 import { isActivityType, type Activity } from './activities';
 import { parseISODate, type ISODate } from './date';
+import { isMatchResult, MAX_OPPONENTS, type Match, type Person } from './matches';
 
 export const STORAGE_KEY = 'personal-badminton-app';
 export const SCHEMA_VERSION = 1;
@@ -14,12 +15,16 @@ export interface AppData {
   /** 입문일. 아직 설정하지 않았으면 null */
   startDate: ISODate | null;
   activities: Activity[];
+  /** 게임 활동에 속한 경기. match.activityId로 활동과 연결한다. */
+  matches: Match[];
+  /** 장소별로 등록한 사람. 경기의 파트너와 상대가 person.id로 참조한다. */
+  people: Person[];
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function emptyData(): AppData {
-  return { schemaVersion: SCHEMA_VERSION, startDate: null, activities: [] };
+  return { schemaVersion: SCHEMA_VERSION, startDate: null, activities: [], matches: [], people: [] };
 }
 
 function parseActivity(v: unknown): Activity | null {
@@ -38,7 +43,44 @@ function parseActivity(v: unknown): Activity | null {
   };
 }
 
-/** 저장된 문자열을 읽는다. 읽을 수 없는 값은 빈 데이터로, 형식이 틀린 활동은 제외한다. */
+function parseMatch(v: unknown): Match | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const m = v as Record<string, unknown>;
+  if (typeof m.id !== 'string' || typeof m.activityId !== 'string' || !isMatchResult(m.result)) return null;
+  if (typeof m.loserScore !== 'number' || !Number.isInteger(m.loserScore) || m.loserScore < 0) return null;
+  const opponentIds = Array.isArray(m.opponentIds)
+    ? m.opponentIds.filter((id): id is string => typeof id === 'string').slice(0, MAX_OPPONENTS)
+    : [];
+  return {
+    ...m,
+    id: m.id,
+    activityId: m.activityId,
+    result: m.result,
+    loserScore: m.loserScore,
+    partnerId: typeof m.partnerId === 'string' ? m.partnerId : null,
+    opponentIds,
+    createdAt: typeof m.createdAt === 'string' ? m.createdAt : '',
+  };
+}
+
+function parsePerson(v: unknown): Person | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const p = v as Record<string, unknown>;
+  if (typeof p.id !== 'string' || typeof p.name !== 'string' || !p.name) return null;
+  return {
+    ...p,
+    id: p.id,
+    name: p.name,
+    place: typeof p.place === 'string' ? p.place : '',
+    createdAt: typeof p.createdAt === 'string' ? p.createdAt : '',
+  };
+}
+
+function parseList<T>(v: unknown, parse: (item: unknown) => T | null): T[] {
+  return Array.isArray(v) ? v.map(parse).filter((item): item is T => item !== null) : [];
+}
+
+/** 저장된 문자열을 읽는다. 읽을 수 없는 값은 빈 데이터로, 형식이 틀린 활동·경기·사람은 제외한다. */
 export function parseData(raw: string | null): AppData {
   if (!raw) return emptyData();
   let obj: unknown;
@@ -50,11 +92,11 @@ export function parseData(raw: string | null): AppData {
   if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) return emptyData();
   const o = obj as Record<string, unknown>;
   const startDate = typeof o.startDate === 'string' && parseISODate(o.startDate) ? o.startDate : null;
-  const activities = Array.isArray(o.activities)
-    ? o.activities.map(parseActivity).filter((a): a is Activity => a !== null)
-    : [];
+  const activities = parseList(o.activities, parseActivity);
+  const matches = parseList(o.matches, parseMatch);
+  const people = parseList(o.people, parsePerson);
   // 이 버전이 모르는 최상위 항목도 다시 저장할 때 잃지 않도록 유지한다.
-  return { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities };
+  return { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people };
 }
 
 export function loadData(store: KeyValueStore = localStorage): AppData {
