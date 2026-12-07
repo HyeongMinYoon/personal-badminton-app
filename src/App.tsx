@@ -2,18 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
+import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { RecordsPage } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesOn, createActivity, knownPlaces, typesByDate, type ActivityType } from './lib/activities';
 import { addMonths, toISODate, type ISODate } from './lib/date';
+import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, updateMatch, type MatchInput } from './lib/matches';
 import { loadData, saveData, type AppData } from './lib/storage';
 
 /** 본문을 아직 만들지 않은 메뉴의 안내. 각 화면은 해당 기능 작업에서 채운다. */
-const PAGES: Record<Exclude<Tab, 'calendar' | 'records'>, { title: string; note: string }> = {
+const PAGES: Record<Exclude<Tab, 'calendar' | 'records' | 'expenses'>, { title: string; note: string }> = {
   basics: { title: '기본기', note: '레슨이나 경기 직전에 볼 한 줄 카드를 모아두는 화면입니다. 카드 작성과 상태 지정은 기본기 작업에서 구현합니다.' },
-  expenses: { title: '지출', note: '결제 기록과 합계를 보는 화면입니다. 지출 작업에서 구현합니다.' },
 };
 
 export default function App() {
@@ -70,17 +71,46 @@ export default function App() {
     update((d) => ({ ...d, people: addPerson(d.people, name, place).people }));
   };
 
+  const saveExpense = (id: string | null, input: ExpenseInput) => {
+    update((d) => ({
+      ...d,
+      expenses: id ? updateExpense(d.expenses, id, input) : [...d.expenses, createExpense(input)],
+    }));
+  };
+
+  const deleteExpense = (id: string) => {
+    update((d) => ({ ...d, expenses: removeExpense(d.expenses, id) }));
+  };
+
   const changeTab = (next: Tab) => {
     setSelected(null);
     setOpenId(null);
     setTab(next);
   };
 
+  const saveAlert = saveFailed && (
+    <p className="alert" role="alert">
+      기기에 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.
+    </p>
+  );
+
   if (tab === 'records') {
     return (
       <>
         <main className="app">
           <RecordsPage places={places} place={recordsPlace} onChange={setRecordsPlace} />
+        </main>
+        <TabBar current={tab} onChange={changeTab} />
+      </>
+    );
+  }
+
+  if (tab === 'expenses') {
+    return (
+      <>
+        <main className="app">
+          {saveAlert && <div className="top">{saveAlert}</div>}
+          <ExpensesPage expenses={data.expenses} today={today} onSave={saveExpense} onDelete={deleteExpense} />
         </main>
         <TabBar current={tab} onChange={changeTab} />
       </>
@@ -102,11 +132,6 @@ export default function App() {
     );
   }
 
-  const saveAlert = saveFailed && (
-    <p className="alert" role="alert">
-      기기에 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.
-    </p>
-  );
 
   // 게임 상세를 닫으면 selected가 남아 있어 그날의 활동 목록으로 돌아간다.
   if (openActivity) {

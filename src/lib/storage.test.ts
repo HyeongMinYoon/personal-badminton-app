@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createActivity } from './activities';
+import { createExpense } from './expenses';
 import { addPerson, createMatch } from './matches';
 import { emptyData, loadData, parseData, saveData, SCHEMA_VERSION, STORAGE_KEY } from './storage';
 
@@ -47,13 +48,13 @@ describe('저장', () => {
     const raw = JSON.stringify({
       schemaVersion: 1,
       startDate: null,
-      expenses: [{ id: 'e1', amount: 30000 }],
+      trainingPlans: [{ id: 't1', title: '스텝' }],
       activities: [{ id: 'a', date: '2026-12-10', type: 'game', place: null, createdAt: '', matchIds: ['m1'] }],
     });
     const store = memoryStore({ [STORAGE_KEY]: raw });
     saveData(loadData(store), store);
     const again = JSON.parse(store.getItem(STORAGE_KEY)!);
-    expect(again.expenses).toEqual([{ id: 'e1', amount: 30000 }]);
+    expect(again.trainingPlans).toEqual([{ id: 't1', title: '스텝' }]);
     expect(again.activities[0].matchIds).toEqual(['m1']);
   });
 
@@ -90,6 +91,28 @@ describe('저장', () => {
       { id: 'm5', activityId: 'a', result: 'loss', loserScore: 3, partnerId: 'p1', opponentIds: ['p2'], createdAt: '' },
     ]);
     expect(data.people.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('지출을 저장하고 다시 읽으며, 형식이 틀린 지출은 제외한다', () => {
+    const store = memoryStore();
+    const expense = createExpense({ date: '2026-12-01', amount: 160000, category: 'lesson', memo: '12월 레슨' });
+    saveData({ ...emptyData(), expenses: [expense] }, store);
+    expect(loadData(store).expenses).toEqual([expense]);
+
+    const data = parseData(
+      JSON.stringify({
+        expenses: [
+          { id: 'e1', date: '2026-12-05', amount: 12000, category: 'court' },
+          { id: 'e2', date: '2026-12-05', amount: 0, category: 'court' },
+          { id: 'e3', date: '2026-02-30', amount: 1000, category: 'court' },
+          { id: 'e4', date: '2026-12-05', amount: 1000, category: 'food' },
+        ],
+      }),
+    );
+    expect(data.expenses).toEqual([
+      { id: 'e1', date: '2026-12-05', amount: 12000, category: 'court', memo: '', activityId: null, createdAt: '' },
+    ]);
+    expect(parseData(JSON.stringify({ schemaVersion: 1 })).expenses).toEqual([]);
   });
 
   it('저장에 실패하면 false를 돌려준다', () => {
