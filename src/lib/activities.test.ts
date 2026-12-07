@@ -73,17 +73,23 @@ describe('장소 이름', () => {
 });
 
 describe('기록 화면의 장소 목록', () => {
-  it('에이원은 그곳에서 한 활동이 없으면 빼고, 나머지는 장소 선택 목록과 같다', () => {
+  it('에이원·집·헬스장은 그곳에서 한 게임이 없으면 빼고, 나머지는 장소 선택 목록과 같다', () => {
     const a = at('2026-12-10', 'game', '친구네 체육관', 1);
-    expect(recordPlaces([])).toEqual(['수도클럽', 'REM²', '신원클럽', '집', '헬스장']);
-    expect(recordPlaces([a])).toEqual(['수도클럽', 'REM²', '신원클럽', '집', '헬스장', '친구네 체육관']);
-    expect(knownPlaces([a])).toContain('에이원');
+    expect(recordPlaces([])).toEqual(['수도클럽', 'REM²', '신원클럽']);
+    expect(recordPlaces([a])).toEqual(['수도클럽', 'REM²', '신원클럽', '친구네 체육관']);
+    expect(knownPlaces([a])).toEqual([...DEFAULT_PLACES, '친구네 체육관']);
   });
 
-  it('에이원에서 한 활동이 있으면 넣는다(예전 이름 포함)', () => {
-    expect(recordPlaces([at('2026-12-10', 'game', '에이원', 1)])).toEqual(DEFAULT_PLACES);
-    const old: Activity = { id: 'x', date: '2026-12-10', type: 'lesson', place: '에이원민턴', createdAt: '1' };
-    expect(recordPlaces([old])).toEqual(DEFAULT_PLACES);
+  it('훈련이나 레슨만 한 곳은 넣지 않는다', () => {
+    const list = [at('2026-12-10', 'training', '집', 1), at('2026-12-10', 'training', '헬스장', 2), at('2026-12-10', 'lesson', '에이원', 3)];
+    expect(recordPlaces(list)).toEqual(['수도클럽', 'REM²', '신원클럽']);
+  });
+
+  it('게임을 한 기록이 있으면 넣는다(예전 이름 포함)', () => {
+    expect(recordPlaces([at('2026-12-10', 'game', '에이원', 1)])).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽']);
+    const old: Activity = { id: 'x', date: '2026-12-10', type: 'game', place: '에이원민턴', createdAt: '1' };
+    expect(recordPlaces([old])).toEqual(['수도클럽', 'REM²', '에이원', '신원클럽']);
+    expect(recordPlaces([at('2026-12-10', 'game', '집', 1)])).toEqual(['수도클럽', 'REM²', '신원클럽', '집']);
   });
 });
 

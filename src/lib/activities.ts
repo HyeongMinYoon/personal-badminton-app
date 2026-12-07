@@ -96,16 +96,17 @@ export function knownPlaces(list: readonly Activity[]): string[] {
   return places;
 }
 
-/** 기록 화면의 장소 목록에서 기록이 없으면 빼는 기본 장소. */
-const RECORD_HIDDEN_PLACES = ['에이원'];
+/** 기록 화면의 장소 선택에서 빼는 장소. 에이원은 자주 가지 않고, 집과 헬스장에서는 경기를 하지 않는다. */
+const RECORD_HIDDEN_PLACES = ['에이원', ...TRAINING_ONLY_PLACES];
 
 /**
  * 기록 화면의 장소 선택 목록. 장소 선택 목록(knownPlaces)과 같되,
- * RECORD_HIDDEN_PLACES의 장소는 그곳에서 한 활동이 있을 때만 넣는다.
+ * RECORD_HIDDEN_PLACES의 장소는 그곳에서 한 게임 활동이 있을 때만 넣는다.
+ * 기록 화면은 경기를 보여주므로 레슨이나 훈련만 한 장소는 넣지 않는다.
  */
 export function recordPlaces(list: readonly Activity[]): string[] {
-  const used = new Set(list.map((a) => (a.place ? displayPlace(a.place) : '')));
-  return knownPlaces(list).filter((p) => !RECORD_HIDDEN_PLACES.includes(p) || used.has(p));
+  const played = new Set(list.filter((a) => a.type === 'game').map((a) => (a.place ? displayPlace(a.place) : '')));
+  return knownPlaces(list).filter((p) => !RECORD_HIDDEN_PLACES.includes(p) || played.has(p));
 }
 
 /**
