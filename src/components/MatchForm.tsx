@@ -9,6 +9,7 @@ import {
   type MatchResult,
   type Person,
 } from '../lib/matches';
+import { DeleteButton } from './DeleteButton';
 
 interface Props {
   /** 수정할 경기. 새 경기면 null */
@@ -184,11 +185,7 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave, onDe
       <button className="btn btn--primary btn--block" type="button" disabled={!ready} onClick={save}>
         저장
       </button>
-      {onDelete && (
-        <button className="btn btn--block btn--danger" type="button" onClick={onDelete}>
-          삭제
-        </button>
-      )}
+      {onDelete && <DeleteButton question="이 경기를 삭제할까요?" onConfirm={onDelete} />}
     </div>
   );
 }

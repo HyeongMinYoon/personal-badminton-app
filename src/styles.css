@@ -943,6 +943,35 @@ input:focus-visible,
   color: var(--danger);
 }
 
+.btn--danger-solid {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+/* ── 삭제 다시 묻기 ── */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm__text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.confirm__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm__actions .btn {
+  flex: 1 1 0;
+  min-height: 52px;
+}
+
 /* ── 하단 메뉴 ── */
 .tabbar {
   position: fixed;
