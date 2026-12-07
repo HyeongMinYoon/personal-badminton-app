@@ -2,7 +2,9 @@ import { isActivityType, type Activity } from './activities';
 import { cleanText, isBasicStatus, type BasicCard } from './basics';
 import { parseISODate, type ISODate } from './date';
 import { isExpenseCategory, MAX_AMOUNT, type Expense } from './expenses';
+import { parseExercises, parseGymEntries } from './gym';
 import { isMatchResult, MAX_OPPONENTS, type Match, type Person } from './matches';
+import { cleanDrills } from './training';
 
 export const STORAGE_KEY = 'personal-badminton-app';
 export const SCHEMA_VERSION = 1;
@@ -25,18 +27,22 @@ export interface AppData {
   expenses: Expense[];
   /** 기본기 한 줄 카드. 레슨·경기 기록과 따로 저장한다. */
   basics: BasicCard[];
+  /** 헬스 훈련에서 고를 수 있게 등록한 종목 이름(등록한 순서) */
+  exercises: string[];
   /** 예시 기록을 한 번 넣었으면 true. 지운 뒤에도 남겨 다시 넣지 않는다. */
   sampleSeeded?: boolean;
   /** 넣은 예시 기록의 판. 없으면 첫 판(1)이다. */
   sampleVersion?: number;
   /** 미리 등록하는 사람을 한 번 넣었으면 true */
   rosterSeeded?: boolean;
+  /** 마지막으로 넣은 미리 등록하는 사람 목록의 판 */
+  rosterVersion?: number;
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function emptyData(): AppData {
-  return { schemaVersion: SCHEMA_VERSION, startDate: null, activities: [], matches: [], people: [], expenses: [], basics: [] };
+  return { schemaVersion: SCHEMA_VERSION, startDate: null, activities: [], matches: [], people: [], expenses: [], basics: [], exercises: [] };
 }
 
 function parseActivity(v: unknown): Activity | null {
@@ -55,6 +61,14 @@ function parseActivity(v: unknown): Activity | null {
   };
   // 세부 내용은 비어 있지 않은 글자일 때만 남긴다.
   if (typeof a.note !== 'string' || !a.note) delete activity.note;
+  // 종목별 횟수는 아는 종목의 1 이상인 정수만 남긴다.
+  const drills = cleanDrills(a.drills);
+  if (drills) activity.drills = drills;
+  else delete activity.drills;
+  // 헬스 종목 줄은 형식이 맞는 것만 남긴다.
+  const gym = parseGymEntries(a.gym);
+  if (gym) activity.gym = gym;
+  else delete activity.gym;
   return activity;
 }
 
@@ -146,12 +160,14 @@ export function parseData(raw: string | null): AppData {
   const people = parseList(o.people, parsePerson);
   const expenses = parseList(o.expenses, parseExpense);
   const basics = parseList(o.basics, parseBasic);
+  const exercises = parseExercises(o.exercises);
   // 이 버전이 모르는 최상위 항목도 다시 저장할 때 잃지 않도록 유지한다.
-  const data: AppData = { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people, expenses, basics };
+  const data: AppData = { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people, expenses, basics, exercises };
   // 표시는 true일 때만 뜻이 있다. 다른 값이 들어 있으면 넣지 않은 것으로 본다.
   if ('sampleSeeded' in o) data.sampleSeeded = o.sampleSeeded === true;
   if ('rosterSeeded' in o) data.rosterSeeded = o.rosterSeeded === true;
   if (typeof o.sampleVersion !== 'number' || !Number.isFinite(o.sampleVersion)) delete data.sampleVersion;
+  if (typeof o.rosterVersion !== 'number' || !Number.isFinite(o.rosterVersion)) delete data.rosterVersion;
   return data;
 }
 
