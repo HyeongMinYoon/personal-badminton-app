@@ -401,6 +401,41 @@ input:focus-visible,
   gap: 2px;
 }
 
+/* 훈련 활동의 세부 내용 첫 줄 */
+.activity__note {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+
+.activity__arrow {
+  flex-shrink: 0;
+  display: flex;
+  color: var(--ink-muted);
+}
+
+/* 여러 줄을 적는 세부 내용 입력란 */
+.note-input {
+  flex: none;
+  width: 100%;
+  height: auto;
+  min-height: 180px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: inherit;
+  resize: vertical;
+}
+
+.note-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .activity__count {
   flex-shrink: 0;
   font-size: 15px;

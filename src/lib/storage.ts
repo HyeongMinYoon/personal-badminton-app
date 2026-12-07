@@ -40,7 +40,7 @@ function parseActivity(v: unknown): Activity | null {
   const a = v as Record<string, unknown>;
   if (typeof a.id !== 'string' || typeof a.date !== 'string' || !parseISODate(a.date)) return null;
   if (!isActivityType(a.type)) return null;
-  return {
+  const activity: Activity = {
     // 다른 작업이 활동에 더한 항목은 그대로 유지한다.
     ...a,
     id: a.id,
@@ -49,6 +49,9 @@ function parseActivity(v: unknown): Activity | null {
     place: typeof a.place === 'string' && a.place ? a.place : null,
     createdAt: typeof a.createdAt === 'string' ? a.createdAt : '',
   };
+  // 세부 내용은 비어 있지 않은 글자일 때만 남긴다.
+  if (typeof a.note !== 'string' || !a.note) delete activity.note;
+  return activity;
 }
 
 function parseMatch(v: unknown): Match | null {

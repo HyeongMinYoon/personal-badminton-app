@@ -10,6 +10,7 @@ import { MonthSummary } from './components/MonthSummary';
 import { RecordsPage, type RecordsPeriod } from './components/RecordsPage';
 import type { StatSort } from './components/StatCards';
 import { TabBar, type Tab } from './components/TabBar';
+import { TrainingDetail } from './components/TrainingDetail';
 import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, recordPlaces, type ActivityType } from './lib/activities';
 import { createBasic, placeBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
 import { addMonths, toISODate, type ISODate } from './lib/date';
@@ -19,6 +20,7 @@ import { hasSample, withoutSample, withSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
+import { setActivityNote } from './lib/training';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
@@ -81,7 +83,7 @@ export default function App() {
     [data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month],
   );
   const sampleShown = useMemo(() => hasSample(data), [data]);
-  const openActivity = openId ? data.activities.find((a) => a.id === openId && a.type === 'game') ?? null : null;
+  const openActivity = openId ? data.activities.find((a) => a.id === openId && (a.type === 'game' || a.type === 'training')) ?? null : null;
 
   const shiftMonth = useCallback((step: 1 | -1) => setShown((s) => addMonths(s.year, s.month, step)), []);
 
@@ -101,6 +103,10 @@ export default function App() {
   // 경기 기록만 지운다. 활동과 장소별 사람 목록은 그대로 둔다.
   const deleteMatch = (matchId: string) => {
     update((d) => ({ ...d, matches: removeMatch(d.matches, matchId) }));
+  };
+
+  const saveNote = (activityId: string, text: string) => {
+    update((d) => ({ ...d, activities: setActivityNote(d.activities, activityId, text) }));
   };
 
   const registerPerson = (name: string, place: string | null) => {
@@ -197,7 +203,24 @@ export default function App() {
     );
   }
 
-  // 게임 상세를 닫으면 selected가 남아 있어 그날의 활동 목록으로 돌아간다.
+  // 상세를 닫으면 selected가 남아 있어 그날의 활동 목록으로 돌아간다.
+  if (openActivity?.type === 'training') {
+    return (
+      <>
+        <main className="app">
+          {saveAlert && <div className="top">{saveAlert}</div>}
+          <TrainingDetail
+            key={openActivity.id}
+            activity={openActivity}
+            onSave={(text) => saveNote(openActivity.id, text)}
+            onBack={() => setOpenId(null)}
+          />
+        </main>
+        <TabBar current={tab} onChange={changeTab} />
+      </>
+    );
+  }
+
   if (openActivity) {
     return (
       <>

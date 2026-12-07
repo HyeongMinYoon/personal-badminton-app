@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { displayPlace, TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
 import { formatKoreanDate, type ISODate } from '../lib/date';
-import { ChevronLeft, Close } from './icons';
+import { noteSummary } from '../lib/training';
+import { ChevronLeft, ChevronRight, Close } from './icons';
 
 interface Props {
   date: ISODate;
@@ -9,7 +10,7 @@ interface Props {
   places: string[];
   /** 활동 id별 경기 수. 게임 카드 오른쪽에 표시한다. */
   matchCounts: Map<string, number>;
-  /** 게임 활동을 눌러 상세 화면을 연다. */
+  /** 게임이나 훈련 활동을 눌러 상세 화면을 연다. */
   onOpen: (activity: Activity) => void;
   onAdd: (place: string, type: ActivityType) => void;
   onClose: () => void;
@@ -95,14 +96,21 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                         {TYPE_LABEL[a.type]}
                       </span>
                       <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
+                      {a.type === 'training' && a.note && <span className="activity__note">{noteSummary(a.note)}</span>}
                     </span>
                   );
-                  // 게임은 눌러서 경기 기록을 연다. 다른 종류의 상세는 해당 기능 작업에서 더한다.
-                  return a.type === 'game' ? (
+                  // 게임은 눌러서 경기 기록을, 훈련은 눌러서 세부 내용을 연다. 다른 종류의 상세는 해당 기능 작업에서 더한다.
+                  return a.type === 'game' || a.type === 'training' ? (
                     <li key={a.id}>
                       <button className={`activity activity--open activity--${a.type}`} type="button" onClick={() => onOpen(a)}>
                         {main}
-                        <span className="activity__count">{matchCounts.get(a.id) ?? 0} 게임</span>
+                        {a.type === 'game' ? (
+                          <span className="activity__count">{matchCounts.get(a.id) ?? 0} 게임</span>
+                        ) : (
+                          <span className="activity__arrow">
+                            <ChevronRight />
+                          </span>
+                        )}
                       </button>
                     </li>
                   ) : (

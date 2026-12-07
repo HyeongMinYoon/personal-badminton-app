@@ -22,6 +22,8 @@ export interface Activity {
   place: string | null;
   /** 만든 시각(ISO 8601). 같은 날 활동의 표시 순서에 쓴다. */
   createdAt: string;
+  /** 세부 내용(여러 줄). 훈련 활동에서 벽치기나 헬스 내용을 적는다. 적지 않았으면 없다. */
+  note?: string;
 }
 
 export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장'];
