@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, careerLabel, daysBetween, defaultStartDate, formatKoreanDate, monthGrid, parseISODate } from './date';
+import { addMonths, careerLabel, daysBetween, formatKoreanDate, monthGrid, parseISODate } from './date';
 
 describe('구력', () => {
   it('입문 당일은 D+0, 다음 날은 D+1', () => {
@@ -15,12 +15,6 @@ describe('구력', () => {
 
   it('입문일이 미래면 D-숫자', () => {
     expect(careerLabel('2025-08-21', '2025-08-18')).toBe('D-3');
-  });
-
-  it('기본 입문일은 오늘 이전의 가장 최근 8월 21일', () => {
-    expect(defaultStartDate('2026-12-07')).toBe('2026-08-21');
-    expect(defaultStartDate('2026-08-21')).toBe('2026-08-21');
-    expect(defaultStartDate('2026-08-20')).toBe('2025-08-21');
   });
 });
 
