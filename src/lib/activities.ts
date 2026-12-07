@@ -77,3 +77,19 @@ export function knownPlaces(list: readonly Activity[]): string[] {
   }
   return places;
 }
+
+/**
+ * 기록 화면에서 고를 수 있는 연도(오름차순).
+ * 가장 이른 활동의 연도부터 가장 늦은 활동의 연도까지이며, 올해는 기록이 없어도 넣는다.
+ */
+export function activityYears(list: readonly Activity[], currentYear: number): number[] {
+  let first = currentYear;
+  let last = currentYear;
+  for (const a of list) {
+    const year = Number(a.date.slice(0, 4));
+    if (year < first) first = year;
+    if (year > last) last = year;
+  }
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+

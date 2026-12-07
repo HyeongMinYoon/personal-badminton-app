@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitiesByDate, activitiesOn, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, type Activity } from './activities';
+import { activitiesByDate, activitiesOn, activityYears, createActivity, DEFAULT_PLACES, displayPlace, knownPlaces, type Activity } from './activities';
 
 const at = (date: string, type: Activity['type'], place: string | null, minute: number): Activity =>
   createActivity({ date, type, place }, new Date(Date.UTC(2026, 11, 10, 10, minute)));
@@ -62,5 +62,12 @@ describe('장소 이름', () => {
   it('새 활동은 지금 이름으로 저장한다', () => {
     expect(createActivity({ date: '2026-12-10', type: 'game', place: 'REM2' }).place).toBe('REM²');
     expect(createActivity({ date: '2026-12-10', type: 'game', place: '신원클럽' }).place).toBe('신원클럽');
+  });
+
+  it('기록 화면의 연도는 가장 이른 활동부터 가장 늦은 활동까지이고 올해를 포함한다', () => {
+    expect(activityYears([], 2026)).toEqual([2026]);
+    expect(activityYears([at('2026-12-10', 'game', null, 0)], 2026)).toEqual([2026]);
+    expect(activityYears([at('2024-03-01', 'game', null, 0)], 2026)).toEqual([2024, 2025, 2026]);
+    expect(activityYears([at('2027-01-05', 'lesson', null, 0)], 2026)).toEqual([2026, 2027]);
   });
 });

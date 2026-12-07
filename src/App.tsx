@@ -6,9 +6,9 @@ import { DaySheet } from './components/DaySheet';
 import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { MonthSummary } from './components/MonthSummary';
-import { RecordsPage } from './components/RecordsPage';
+import { RecordsPage, type RecordsPeriod } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
-import { activitiesByDate, activitiesOn, createActivity, knownPlaces, type ActivityType } from './lib/activities';
+import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, type ActivityType } from './lib/activities';
 import { createBasic, updateBasic, type BasicInput } from './lib/basics';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
@@ -25,6 +25,11 @@ export default function App() {
   const [selected, setSelected] = useState<ISODate | null>(null);
   /** 기록 화면에서 고른 장소. 앱을 켜 둔 동안 유지한다. */
   const [recordsPlace, setRecordsPlace] = useState<string | null>(null);
+  /** 기록 화면에서 고른 연·월. 처음에는 이번 달이다. */
+  const [recordsPeriod, setRecordsPeriod] = useState<RecordsPeriod>(() => ({
+    year: Number(today.slice(0, 4)),
+    month: Number(today.slice(5, 7)),
+  }));
   /** 상세 화면을 열어 둔 게임 활동의 id */
   const [openId, setOpenId] = useState<string | null>(null);
   // 한 번의 조작에서 연달아 고쳐도 앞선 변경을 잃지 않도록 최신 데이터를 따로 들고 있는다.
@@ -48,6 +53,7 @@ export default function App() {
 
   const byDate = useMemo(() => activitiesByDate(data.activities), [data.activities]);
   const places = useMemo(() => knownPlaces(data.activities), [data.activities]);
+  const years = useMemo(() => activityYears(data.activities, Number(today.slice(0, 4))), [data.activities, today]);
   const counts = useMemo(() => matchCounts(data.matches), [data.matches]);
   // 달력에 보이는 달의 요약. 달을 넘기면 함께 바뀐다.
   const summary = useMemo(
@@ -116,7 +122,14 @@ export default function App() {
     return (
       <>
         <main className="app">
-          <RecordsPage places={places} place={recordsPlace} onChange={setRecordsPlace} />
+          <RecordsPage
+            places={places}
+            place={recordsPlace}
+            onPlaceChange={setRecordsPlace}
+            years={years}
+            period={recordsPeriod}
+            onPeriodChange={setRecordsPeriod}
+          />
         </main>
         <TabBar current={tab} onChange={changeTab} />
       </>
