@@ -16,6 +16,7 @@ import { createBasic, placeBasic, removeBasic, renameBasic, type BasicStatus } f
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
+import { withRoster } from './lib/roster';
 import { hasSample, withoutSample, withSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
@@ -25,9 +26,11 @@ import { setActivityNote } from './lib/training';
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     const loaded = loadData();
-    if (loaded.sampleSeeded) return loaded;
-    // 처음 열 때 한 번만 예시 기록을 넣어 바로 써 볼 수 있게 한다. 저장에 실패해도 화면에는 보여준다.
-    const seeded = withSample(loaded);
+    if (loaded.sampleSeeded && loaded.rosterSeeded) return loaded;
+    // 처음 열 때 한 번만 예시 기록과 미리 등록하는 사람을 넣는다. 저장에 실패해도 화면에는 보여준다.
+    let seeded = loaded;
+    if (!seeded.sampleSeeded) seeded = withSample(seeded);
+    if (!seeded.rosterSeeded) seeded = withRoster(seeded);
     saveData(seeded);
     return seeded;
   });
