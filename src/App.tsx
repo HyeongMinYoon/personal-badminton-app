@@ -3,6 +3,7 @@ import { BasicsPage } from './components/BasicsPage';
 import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
+import { DeleteButton } from './components/DeleteButton';
 import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { MonthSummary } from './components/MonthSummary';
@@ -13,12 +14,20 @@ import { createBasic, moveBasic, removeBasic, renameBasic, type BasicStatus } fr
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
+import { hasSample, withoutSample, withSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
 
 export default function App() {
-  const [data, setData] = useState<AppData>(() => loadData());
+  const [data, setData] = useState<AppData>(() => {
+    const loaded = loadData();
+    if (loaded.sampleSeeded) return loaded;
+    // 처음 열 때 한 번만 예시 기록을 넣어 바로 써 볼 수 있게 한다. 저장에 실패해도 화면에는 보여준다.
+    const seeded = withSample(loaded);
+    saveData(seeded);
+    return seeded;
+  });
   const [saveFailed, setSaveFailed] = useState(false);
   const [today, setToday] = useState<ISODate>(() => toISODate(new Date()));
   const [tab, setTab] = useState<Tab>('calendar');
@@ -67,6 +76,7 @@ export default function App() {
       recordsPlace ? placeMonthStats(data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month) : null,
     [data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month],
   );
+  const sampleShown = useMemo(() => hasSample(data), [data]);
   const openActivity = openId ? data.activities.find((a) => a.id === openId && a.type === 'game') ?? null : null;
 
   const shiftMonth = useCallback((step: 1 | -1) => setShown((s) => addMonths(s.year, s.month, step)), []);
@@ -119,6 +129,10 @@ export default function App() {
 
   const deleteBasicCard = (id: string) => {
     update((d) => ({ ...d, basics: removeBasic(d.basics, id) }));
+  };
+
+  const clearSample = () => {
+    update((d) => withoutSample(d));
   };
 
   const changeTab = (next: Tab) => {
@@ -215,6 +229,11 @@ export default function App() {
           onSelect={setSelected}
         />
         <MonthSummary month={shown.month} summary={summary} />
+        {sampleShown && (
+          <div className="sample-clear">
+            <DeleteButton quiet label="예시 기록 지우기" confirmLabel="지우기" question="예시 기록을 모두 지울까요?" onConfirm={clearSample} />
+          </div>
+        )}
         {selected && (
           <DaySheet
             key={selected}

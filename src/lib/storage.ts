@@ -25,6 +25,8 @@ export interface AppData {
   expenses: Expense[];
   /** 기본기 한 줄 카드. 레슨·경기 기록과 따로 저장한다. */
   basics: BasicCard[];
+  /** 예시 기록을 한 번 넣었으면 true. 지운 뒤에도 남겨 다시 넣지 않는다. */
+  sampleSeeded?: boolean;
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -136,7 +138,10 @@ export function parseData(raw: string | null): AppData {
   const expenses = parseList(o.expenses, parseExpense);
   const basics = parseList(o.basics, parseBasic);
   // 이 버전이 모르는 최상위 항목도 다시 저장할 때 잃지 않도록 유지한다.
-  return { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people, expenses, basics };
+  const data: AppData = { ...o, schemaVersion: SCHEMA_VERSION, startDate, activities, matches, people, expenses, basics };
+  // 표시는 true일 때만 뜻이 있다. 다른 값이 들어 있으면 넣지 않은 것으로 본다.
+  if ('sampleSeeded' in o) data.sampleSeeded = o.sampleSeeded === true;
+  return data;
 }
 
 export function loadData(store: KeyValueStore = localStorage): AppData {

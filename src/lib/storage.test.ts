@@ -136,6 +136,12 @@ describe('저장', () => {
     expect(parseData(JSON.stringify({ schemaVersion: 1 })).basics).toEqual([]);
   });
 
+  it('예시 기록을 넣었다는 표시는 true일 때만 넣은 것으로 읽는다', () => {
+    expect(parseData(JSON.stringify({ schemaVersion: 1, sampleSeeded: true })).sampleSeeded).toBe(true);
+    expect(parseData(JSON.stringify({ schemaVersion: 1, sampleSeeded: 'yes' })).sampleSeeded).toBe(false);
+    expect('sampleSeeded' in parseData(JSON.stringify({ schemaVersion: 1 }))).toBe(false);
+  });
+
   it('저장에 실패하면 false를 돌려준다', () => {
     const store = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
     expect(saveData(emptyData(), store)).toBe(false);
