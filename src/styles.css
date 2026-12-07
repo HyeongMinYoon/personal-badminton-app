@@ -5,6 +5,8 @@
   --ink-muted: #6b7280;
   --ink-out: #6b7280;
   --ink-dim: #4b5563;
+  /* 일부러 흐리게 보여주는 글자(기본기 Future). 본문 글자에는 쓰지 않는다. */
+  --ink-faint: #8b93a1;
   --panel: #f4f5f7;
   --rule: #e9ebef;
   /* 오늘 날짜, 초점 표시처럼 한 화면에서 눈에 띄어야 하는 곳에만 쓴다. */
@@ -1207,8 +1209,7 @@ input:focus-visible,
   align-items: center;
   justify-content: center;
   border-radius: inherit;
-  color: inherit;
-  opacity: 0.55;
+  color: var(--ink-muted);
   cursor: grab;
   /* 손잡이에서 시작한 움직임은 화면을 굴리지 않고 카드를 옮기는 데 쓴다. */
   touch-action: none;
@@ -1241,12 +1242,12 @@ input:focus-visible,
   outline-offset: -4px;
 }
 
-/* Future: 읽을 수 있되 강조를 낮춘 옅은 바탕 */
+/* Future: 옅은 바탕에 희미한 글자 */
 .basic--dim {
   min-height: 48px;
   border-radius: 12px;
   background: var(--panel);
-  color: var(--ink-dim);
+  color: var(--ink-faint);
 }
 
 .basic--dim .basic__main {
