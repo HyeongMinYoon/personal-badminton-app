@@ -5,6 +5,7 @@ import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
 import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
+import { MonthSummary } from './components/MonthSummary';
 import { RecordsPage } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesByDate, activitiesOn, createActivity, knownPlaces, type ActivityType } from './lib/activities';
@@ -13,6 +14,7 @@ import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { loadData, saveData, type AppData } from './lib/storage';
+import { monthSummary } from './lib/summary';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -47,6 +49,11 @@ export default function App() {
   const byDate = useMemo(() => activitiesByDate(data.activities), [data.activities]);
   const places = useMemo(() => knownPlaces(data.activities), [data.activities]);
   const counts = useMemo(() => matchCounts(data.matches), [data.matches]);
+  // 달력에 보이는 달의 요약. 달을 넘기면 함께 바뀐다.
+  const summary = useMemo(
+    () => monthSummary(data.activities, data.matches, shown.year, shown.month),
+    [data.activities, data.matches, shown.year, shown.month],
+  );
   const openActivity = openId ? data.activities.find((a) => a.id === openId && a.type === 'game') ?? null : null;
 
   const shiftMonth = useCallback((step: 1 | -1) => setShown((s) => addMonths(s.year, s.month, step)), []);
@@ -178,6 +185,7 @@ export default function App() {
           onShift={shiftMonth}
           onSelect={setSelected}
         />
+        <MonthSummary month={shown.month} summary={summary} />
         {selected && (
           <DaySheet
             key={selected}

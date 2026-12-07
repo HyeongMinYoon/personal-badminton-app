@@ -1227,3 +1227,46 @@ input:focus-visible,
   flex: none;
   grid-template-columns: repeat(3, 1fr);
 }
+
+/* ── 달력 아래 월별 요약 ── */
+.summary {
+  margin: 4px 20px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary__tile {
+  margin: 0;
+  height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.summary__value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary__value--long {
+  font-size: 20px;
+}
+
+.summary__unit {
+  font-size: 14px;
+}
+
+.summary__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+}
+
