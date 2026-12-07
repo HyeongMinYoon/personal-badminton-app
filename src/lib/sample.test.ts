@@ -5,6 +5,9 @@ import { rosterPeople, withRoster } from './roster';
 import { hasSample, refreshSample, SAMPLE_PREFIX, SAMPLE_VERSION, sampleRecords, withoutSample, withSample } from './sample';
 import { emptyData, parseData } from './storage';
 
+/** 수도클럽에 미리 등록하는 사람 */
+const club = rosterPeople().filter((p) => p.place === '수도클럽');
+
 describe('예시 기록', () => {
   const s = sampleRecords();
 
@@ -22,7 +25,7 @@ describe('예시 기록', () => {
     const ids = [...s.activities, ...s.matches, ...s.expenses, ...s.basics].map((r) => r.id);
     expect(ids.every((id) => id.startsWith(SAMPLE_PREFIX))).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(s.people).toEqual(rosterPeople());
+    expect(s.people).toEqual(club);
     expect(s.people.some((p) => p.id.startsWith(SAMPLE_PREFIX))).toBe(false);
     // 열 명 모두 한 번 이상 경기에 나온다.
     const used = new Set(s.matches.flatMap((m) => [m.partnerId, ...m.opponentIds]));
@@ -102,7 +105,7 @@ describe('예시 기록 넣고 지우기', () => {
   it('지우면 직접 적은 기록만 남고, 표시는 남아 다시 넣지 않는다', () => {
     const cleared = withoutSample(withSample(mine));
     // 경기에 쓰려고 등록한 수도클럽 사람은 예시 기록이 아니므로 남는다.
-    const added = rosterPeople().filter((p) => p.name !== '수민');
+    const added = club.filter((p) => p.name !== '수민');
     expect(cleared).toEqual({ ...mine, people: [...mine.people, ...added], sampleSeeded: true, sampleVersion: SAMPLE_VERSION });
     expect(hasSample(cleared)).toBe(false);
   });
@@ -115,7 +118,7 @@ describe('예시 기록 넣고 지우기', () => {
     const cleared = withoutSample({ ...seeded, matches: [...seeded.matches, myMatch] });
     expect(cleared.matches).toEqual([myMatch]);
     expect(cleared.activities).toEqual([game]);
-    expect(cleared.people).toEqual(rosterPeople());
+    expect(cleared.people).toEqual(club);
     expect(cleared.expenses).toEqual([]);
     expect(cleared.basics).toEqual([]);
   });

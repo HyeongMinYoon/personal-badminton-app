@@ -26,9 +26,9 @@ import { setActivityNote } from './lib/training';
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     const loaded = loadData();
-    // 처음 열 때 한 번만 미리 등록하는 사람과 예시 기록을 넣고, 예전 판의 예시 기록은 새 판으로 바꾼다.
+    // 미리 등록하는 사람과 예시 기록을 판마다 한 번만 넣고, 예전 판의 예시 기록은 새 판으로 바꾼다.
     // 예시 경기가 등록한 사람을 쓰므로 사람을 먼저 넣는다. 저장에 실패해도 화면에는 보여준다.
-    const seeded = refreshSample(loaded.rosterSeeded ? loaded : withRoster(loaded));
+    const seeded = refreshSample(withRoster(loaded));
     if (seeded !== loaded) saveData(seeded);
     return seeded;
   });

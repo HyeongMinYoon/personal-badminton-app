@@ -31,6 +31,8 @@ export interface AppData {
   sampleVersion?: number;
   /** 미리 등록하는 사람을 한 번 넣었으면 true */
   rosterSeeded?: boolean;
+  /** 마지막으로 넣은 미리 등록하는 사람 목록의 판 */
+  rosterVersion?: number;
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -152,6 +154,7 @@ export function parseData(raw: string | null): AppData {
   if ('sampleSeeded' in o) data.sampleSeeded = o.sampleSeeded === true;
   if ('rosterSeeded' in o) data.rosterSeeded = o.rosterSeeded === true;
   if (typeof o.sampleVersion !== 'number' || !Number.isFinite(o.sampleVersion)) delete data.sampleVersion;
+  if (typeof o.rosterVersion !== 'number' || !Number.isFinite(o.rosterVersion)) delete data.rosterVersion;
   return data;
 }
 
