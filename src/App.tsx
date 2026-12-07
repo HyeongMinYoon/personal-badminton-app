@@ -3,7 +3,6 @@ import { BasicsPage } from './components/BasicsPage';
 import { Calendar } from './components/Calendar';
 import { CareerHeader } from './components/CareerHeader';
 import { DaySheet } from './components/DaySheet';
-import { DeleteButton } from './components/DeleteButton';
 import { ExpensesPage } from './components/ExpensesPage';
 import { GameDetail } from './components/GameDetail';
 import { MonthSummary } from './components/MonthSummary';
@@ -17,18 +16,19 @@ import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { withRoster } from './lib/roster';
-import { hasSample, refreshSample, withoutSample } from './lib/sample';
+import { withoutSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
 import { loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
-import { setActivityNote } from './lib/training';
+import { addExercise, knownExercises, removeGymEntry, saveGymEntry, type GymEntryInput } from './lib/gym';
+import { setActivityDrills, setActivityNote, type DrillCounts } from './lib/training';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     const loaded = loadData();
-    // 미리 등록하는 사람과 예시 기록을 판마다 한 번만 넣고, 예전 판의 예시 기록은 새 판으로 바꾼다.
-    // 예시 경기가 등록한 사람을 쓰므로 사람을 먼저 넣는다. 저장에 실패해도 화면에는 보여준다.
-    const seeded = refreshSample(withRoster(loaded));
+    // 미리 등록하는 사람을 판마다 한 번만 넣고, 예전 판이 넣어 둔 예시 기록은 지운다.
+    // 직접 적은 기록은 건드리지 않는다. 저장에 실패해도 화면에는 보여준다.
+    const seeded = withoutSample(withRoster(loaded));
     if (seeded !== loaded) saveData(seeded);
     return seeded;
   });
@@ -83,7 +83,6 @@ export default function App() {
       recordsPlace ? placeMonthStats(data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month) : null,
     [data.activities, data.matches, data.people, recordsPlace, recordsPeriod.year, recordsPeriod.month],
   );
-  const sampleShown = useMemo(() => hasSample(data), [data]);
   const openActivity = openId ? data.activities.find((a) => a.id === openId && (a.type === 'game' || a.type === 'training')) ?? null : null;
 
   const shiftMonth = useCallback((step: 1 | -1) => setShown((s) => addMonths(s.year, s.month, step)), []);
@@ -106,8 +105,29 @@ export default function App() {
     update((d) => ({ ...d, matches: removeMatch(d.matches, matchId) }));
   };
 
-  const saveNote = (activityId: string, text: string) => {
-    update((d) => ({ ...d, activities: setActivityNote(d.activities, activityId, text) }));
+  // 훈련의 세부 내용을 저장한다. 집 훈련은 종목별 횟수(drills)도 함께 저장하고, 다른 장소는 글만 저장한다.
+  const saveTraining = (activityId: string, text: string, drills: DrillCounts | null) => {
+    update((d) => {
+      const activities = setActivityNote(d.activities, activityId, text);
+      return { ...d, activities: drills ? setActivityDrills(activities, activityId, drills) : activities };
+    });
+  };
+
+  // 헬스 종목 줄을 더하거나 고친다. 처음 쓰는 종목 이름은 고를 수 있는 목록에도 등록한다.
+  const saveGym = (activityId: string, entryId: string | null, input: GymEntryInput) => {
+    update((d) => ({
+      ...d,
+      exercises: addExercise(d.exercises, input.exercise),
+      activities: saveGymEntry(d.activities, activityId, entryId, input),
+    }));
+  };
+
+  const deleteGym = (activityId: string, entryId: string) => {
+    update((d) => ({ ...d, activities: removeGymEntry(d.activities, activityId, entryId) }));
+  };
+
+  const registerExercise = (name: string) => {
+    update((d) => ({ ...d, exercises: addExercise(d.exercises, name) }));
   };
 
   const registerPerson = (name: string, place: string | null) => {
@@ -141,10 +161,6 @@ export default function App() {
 
   const deleteBasicCard = (id: string) => {
     update((d) => ({ ...d, basics: removeBasic(d.basics, id) }));
-  };
-
-  const clearSample = () => {
-    update((d) => withoutSample(d));
   };
 
   const changeTab = (next: Tab) => {
@@ -213,7 +229,11 @@ export default function App() {
           <TrainingDetail
             key={openActivity.id}
             activity={openActivity}
-            onSave={(text) => saveNote(openActivity.id, text)}
+            onSave={(text, drills) => saveTraining(openActivity.id, text, drills)}
+            exercises={knownExercises(data.exercises, data.activities)}
+            onAddExercise={registerExercise}
+            onSaveEntry={(entryId, input) => saveGym(openActivity.id, entryId, input)}
+            onDeleteEntry={(entryId) => deleteGym(openActivity.id, entryId)}
             onBack={() => setOpenId(null)}
           />
         </main>
@@ -260,11 +280,6 @@ export default function App() {
           onSelect={setSelected}
         />
         <MonthSummary month={shown.month} summary={summary} />
-        {sampleShown && (
-          <div className="sample-clear">
-            <DeleteButton quiet label="예시 기록 지우기" confirmLabel="지우기" question="예시 기록을 모두 지울까요?" onConfirm={clearSample} />
-          </div>
-        )}
         {selected && (
           <DaySheet
             key={selected}

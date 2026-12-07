@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { displayPlace, TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
+import { addableTypes, displayPlace, TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
 import { formatKoreanDate, type ISODate } from '../lib/date';
-import { noteSummary } from '../lib/training';
+import { trainingSummary } from '../lib/training';
 import { ChevronLeft, ChevronRight, Close } from './icons';
 
 interface Props {
@@ -15,9 +15,6 @@ interface Props {
   onAdd: (place: string, type: ActivityType) => void;
   onClose: () => void;
 }
-
-/** 날짜 패널에서 추가할 수 있는 종류. 대회 입력은 해당 기능 작업에서 더한다. */
-const ADDABLE_TYPES: ActivityType[] = ['game', 'lesson', 'training'];
 
 type Step = { name: 'list' } | { name: 'place' } | { name: 'type'; place: string };
 
@@ -96,7 +93,7 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                         {TYPE_LABEL[a.type]}
                       </span>
                       <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
-                      {a.type === 'training' && a.note && <span className="activity__note">{noteSummary(a.note)}</span>}
+                      {a.type === 'training' && trainingSummary(a) && <span className="activity__note">{trainingSummary(a)}</span>}
                     </span>
                   );
                   // 게임은 눌러서 경기 기록을, 훈련은 눌러서 세부 내용을 연다. 다른 종류의 상세는 해당 기능 작업에서 더한다.
@@ -158,7 +155,7 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
 
         {step.name === 'type' && (
           <div className="choices">
-            {ADDABLE_TYPES.map((t) => (
+            {addableTypes(step.place).map((t) => (
               <button
                 key={t}
                 className={`btn btn--choice activity--${t}`}
