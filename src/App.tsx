@@ -9,7 +9,7 @@ import { MonthSummary } from './components/MonthSummary';
 import { RecordsPage, type RecordsPeriod } from './components/RecordsPage';
 import { TabBar, type Tab } from './components/TabBar';
 import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, type ActivityType } from './lib/activities';
-import { createBasic, updateBasic, type BasicInput } from './lib/basics';
+import { createBasic, moveBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
@@ -102,8 +102,16 @@ export default function App() {
     if (card) update((d) => ({ ...d, basics: [...d.basics, card] }));
   };
 
-  const saveBasic = (id: string, input: BasicInput) => {
-    update((d) => ({ ...d, basics: updateBasic(d.basics, id, input) }));
+  const renameBasicCard = (id: string, text: string) => {
+    update((d) => ({ ...d, basics: renameBasic(d.basics, id, text) }));
+  };
+
+  const moveBasicCard = (id: string, status: BasicStatus) => {
+    update((d) => ({ ...d, basics: moveBasic(d.basics, id, status) }));
+  };
+
+  const deleteBasicCard = (id: string) => {
+    update((d) => ({ ...d, basics: removeBasic(d.basics, id) }));
   };
 
   const changeTab = (next: Tab) => {
@@ -153,7 +161,7 @@ export default function App() {
       <>
         <main className="app">
           {saveAlert && <div className="top">{saveAlert}</div>}
-          <BasicsPage cards={data.basics} onAdd={addBasic} onSave={saveBasic} />
+          <BasicsPage cards={data.basics} onAdd={addBasic} onRename={renameBasicCard} onMove={moveBasicCard} onDelete={deleteBasicCard} />
         </main>
         <TabBar current={tab} onChange={changeTab} />
       </>

@@ -1120,6 +1120,12 @@ input:focus-visible,
   gap: 16px;
 }
 
+/* 끄는 동안 글자가 선택되지 않게 한다. */
+.basics--dragging {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .basics__title {
   outline: none;
 }
@@ -1128,6 +1134,13 @@ input:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 8px;
+  border-radius: 14px;
+}
+
+/* 끌고 있는 카드를 놓으면 들어갈 구역 */
+.basics__group--over {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
 }
 
 .basics__heading {
@@ -1158,13 +1171,28 @@ input:focus-visible,
   gap: 0;
 }
 
+/* 카드가 없는 구역의 빈 자리. 카드를 끌어다 놓을 곳을 보여준다. */
+.basics__empty {
+  height: 44px;
+  border: 1px dashed var(--ink-out);
+  border-radius: 12px;
+  opacity: 0.5;
+}
+
+/* 카드 한 장: 왼쪽은 글(누르면 수정), 오른쪽은 끌어서 옮기는 손잡이 */
 .basic {
-  width: 100%;
+  display: flex;
+  align-items: stretch;
+}
+
+.basic__main {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  border-radius: inherit;
   text-align: left;
+  color: inherit;
 }
 
 .basic__text {
@@ -1172,19 +1200,33 @@ input:focus-visible,
   overflow-wrap: anywhere;
 }
 
-.basic__status {
+.basic__grip {
   flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 700;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  color: inherit;
+  opacity: 0.55;
+  cursor: grab;
+  /* 손잡이에서 시작한 움직임은 화면을 굴리지 않고 카드를 옮기는 데 쓴다. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* 활성: 가장 먼저 보이도록 진한 바탕과 큰 글자 */
+/* Main: 가장 먼저 보이도록 진한 바탕과 큰 글자 */
 .basic--active {
   min-height: 60px;
-  padding: 12px 12px 12px 16px;
   border-radius: 14px;
   background: var(--ink);
   color: #ffffff;
+}
+
+.basic--active .basic__main {
+  padding: 12px 4px 12px 16px;
 }
 
 .basic--active .basic__text {
@@ -1193,22 +1235,22 @@ input:focus-visible,
   line-height: 26px;
 }
 
-.basic--active .basic__status {
-  height: 28px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.16);
+.basic--active .basic__main:focus-visible,
+.basic--active .basic__grip:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -4px;
 }
 
-/* 희미: 읽을 수 있되 강조를 낮춘 옅은 바탕 */
+/* Future: 읽을 수 있되 강조를 낮춘 옅은 바탕 */
 .basic--dim {
   min-height: 48px;
-  padding: 10px 12px 10px 16px;
   border-radius: 12px;
   background: var(--panel);
   color: var(--ink-dim);
+}
+
+.basic--dim .basic__main {
+  padding: 10px 4px 10px 16px;
 }
 
 .basic--dim .basic__text,
@@ -1217,26 +1259,43 @@ input:focus-visible,
   line-height: 22px;
 }
 
-/* 숙지: 바탕 없이 구분선과 취소선 */
+/* Done: 바탕 없이 구분선과 취소선 */
 .basic--mastered {
   min-height: 44px;
-  padding: 8px 12px 8px 16px;
   border-top: 1px solid var(--rule);
   color: var(--ink-muted);
+}
+
+.basic--mastered .basic__main {
+  padding: 8px 4px 8px 16px;
 }
 
 .basic--mastered .basic__text {
   text-decoration: line-through;
 }
 
+/* 끌고 있는 카드의 원래 자리 */
+.basic--lifted {
+  opacity: 0.3;
+}
+
+/* 손가락을 따라다니는 카드 */
+.basic--floating {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  box-shadow: 0 10px 28px var(--shadow);
+}
+
+.basic--floating.basic--mastered {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--ground);
+}
+
 .basics__add {
   margin-top: auto;
   padding-top: 8px;
-}
-
-.segmented--3 {
-  flex: none;
-  grid-template-columns: repeat(3, 1fr);
 }
 
 /* ── 달력 아래 월별 요약 ── */

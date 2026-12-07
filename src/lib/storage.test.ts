@@ -125,7 +125,7 @@ describe('저장', () => {
     const data = parseData(
       JSON.stringify({
         basics: [
-          { id: 'b1', text: '라켓 들고 기다리기', status: 'dim' },
+          { id: 'b1', text: '라켓 들고 기다리기', status: 'dim', movedAt: 7 },
           { id: 'b2', text: '   ', status: 'active' },
           { id: 'b3', text: '클리어는 길게', status: 'done' },
           { text: '아이디 없음', status: 'active' },

@@ -108,7 +108,10 @@ function parseBasic(v: unknown): BasicCard | null {
   if (typeof b.id !== 'string' || typeof b.text !== 'string' || !isBasicStatus(b.status)) return null;
   const text = cleanText(b.text);
   if (!text) return null;
-  return { ...b, id: b.id, text, status: b.status, createdAt: typeof b.createdAt === 'string' ? b.createdAt : '' };
+  const card: BasicCard = { ...b, id: b.id, text, status: b.status, createdAt: typeof b.createdAt === 'string' ? b.createdAt : '' };
+  // 옮긴 시각은 글자일 때만 남긴다.
+  if (typeof b.movedAt !== 'string') delete card.movedAt;
+  return card;
 }
 
 function parseList<T>(v: unknown, parse: (item: unknown) => T | null): T[] {
