@@ -9,10 +9,10 @@ export interface ScoreStat {
   losses: number;
   /** 승률(0~1) = wins / games */
   winRate: number;
-  /** 평균 득점 = 우리 팀 점수의 합 / games */
+  /** 점수가 있는 경기만 평균에 포함한다. */
   avgFor: number;
-  /** 평균 실점 = 상대 팀 점수의 합 / games */
   avgAgainst: number;
+  scoredGames?: number;
 }
 
 /** 한 사람과 함께했거나 맞붙은 경기의 집계. */
@@ -35,15 +35,19 @@ interface Tally {
   wins: number;
   pointsFor: number;
   pointsAgainst: number;
+  scoredGames: number;
 }
 
-const emptyTally = (): Tally => ({ games: 0, wins: 0, pointsFor: 0, pointsAgainst: 0 });
+const emptyTally = (): Tally => ({ games: 0, wins: 0, pointsFor: 0, pointsAgainst: 0, scoredGames: 0 });
 
-function addTo(t: Tally, win: boolean, ours: number, theirs: number): void {
+function addTo(t: Tally, win: boolean, score: ReturnType<typeof fullScore> | null): void {
   t.games += 1;
   if (win) t.wins += 1;
-  t.pointsFor += ours;
-  t.pointsAgainst += theirs;
+  if (score) {
+    t.scoredGames += 1;
+    t.pointsFor += score.ours;
+    t.pointsAgainst += score.theirs;
+  }
 }
 
 function toStat(t: Tally): ScoreStat {
@@ -54,8 +58,9 @@ function toStat(t: Tally): ScoreStat {
     wins: t.wins,
     losses: t.games - t.wins,
     winRate: t.wins / n,
-    avgFor: t.pointsFor / n,
-    avgAgainst: t.pointsAgainst / n,
+    avgFor: t.pointsFor / Math.max(t.scoredGames, 1),
+    avgAgainst: t.pointsAgainst / Math.max(t.scoredGames, 1),
+    ...(t.scoredGames === t.games ? {} : { scoredGames: t.scoredGames }),
   };
 }
 
@@ -112,18 +117,18 @@ export function placeMonthStats(
   const partners = new Map<string, Tally>();
   const opponents = new Map<string, Tally>();
   const total = emptyTally();
-  const add = (map: Map<string, Tally>, id: string, win: boolean, ours: number, theirs: number) => {
+  const add = (map: Map<string, Tally>, id: string, win: boolean, score: ReturnType<typeof fullScore> | null) => {
     const t = map.get(id) ?? emptyTally();
-    addTo(t, win, ours, theirs);
+    addTo(t, win, score);
     map.set(id, t);
   };
   for (const m of matches) {
     if (!activityIds.has(m.activityId)) continue;
-    const { ours, theirs } = fullScore(m.result, m.loserScore);
+    const score = m.loserScore === null ? null : fullScore(m.result, m.loserScore);
     const win = m.result === 'win';
-    addTo(total, win, ours, theirs);
-    if (m.partnerId) add(partners, m.partnerId, win, ours, theirs);
-    for (const id of m.opponentIds) add(opponents, id, win, ours, theirs);
+    addTo(total, win, score);
+    if (m.partnerId) add(partners, m.partnerId, win, score);
+    for (const id of m.opponentIds) add(opponents, id, win, score);
   }
   return { total: toStat(total), partners: finish(partners, people), opponents: finish(opponents, people) };
 }

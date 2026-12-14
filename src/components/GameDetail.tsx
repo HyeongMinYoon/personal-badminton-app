@@ -14,6 +14,7 @@ import {
 import { ChevronLeft } from './icons';
 import { MatchForm } from './MatchForm';
 import { DeleteButton } from './DeleteButton';
+import type { WatchResult } from '../lib/watchResults';
 
 interface Props {
   activity: Activity;
@@ -26,6 +27,8 @@ interface Props {
   onDeleteMatch: (matchId: string) => void;
   onAddPerson: (name: string) => void;
   onSaveGameTotal: (count: number) => boolean;
+  watchResults: WatchResult[];
+  onAttachWatchResult: (result: WatchResult) => void;
   onDeleteActivity?: () => void;
   onBack: () => void;
 }
@@ -42,7 +45,8 @@ function playersLine(match: Match, people: Person[]): string {
 }
 
 /** 게임 활동 하나의 상세: 날짜, 장소, 경기 수, 경기 목록과 경기 입력. */
-export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onSaveGameTotal, onDeleteActivity, onBack }: Props) {
+export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onSaveGameTotal,
+  watchResults, onAttachWatchResult, onDeleteActivity, onBack }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
   const [gameCount, setGameCount] = useState<string | null>(null);
   const [gameCountFailed, setGameCountFailed] = useState(false);
@@ -137,6 +141,14 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMat
           {gameCountFailed && <p role="alert">총 게임 수를 저장하지 못했어요.</p>}
         </form>
       )}
+      {watchResults.length > 0 && <section aria-label="연결 대기 중인 워치 승패">
+        {watchResults.map((entry) => (
+          <button key={entry.id} type="button" className="btn btn--tonal" onClick={() => onAttachWatchResult(entry)}>
+            {new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: 'numeric' }).format(new Date(entry.time))}
+            {' '}{RESULT_LABEL[entry.result]} 연결
+          </button>
+        ))}
+      </section>}
       {matches.length === 0 ? (
         <p className="detail__empty">기록한 경기가 없습니다.</p>
       ) : (

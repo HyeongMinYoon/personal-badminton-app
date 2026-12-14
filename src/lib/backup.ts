@@ -3,7 +3,7 @@ import { parseData, saveData, SCHEMA_VERSION, STORAGE_KEY, type AppData } from '
 
 const FORMAT = 'personal-badminton-app-backup';
 const BACKUP_VERSION = 1;
-const COLLECTIONS = ['activities', 'matches', 'people', 'expenses', 'basics', 'exercises', 'receivedVenueVisits'] as const;
+const COLLECTIONS = ['activities', 'matches', 'people', 'expenses', 'basics', 'exercises', 'receivedVenueVisits', 'receivedWatchResults'] as const;
 
 export function exportBackup(store: Pick<Storage, 'getItem'> = localStorage): string | null {
   const source = store.getItem(STORAGE_KEY);

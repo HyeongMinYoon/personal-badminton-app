@@ -26,6 +26,7 @@ import { monthSummary } from './lib/summary';
 import { addExercise, knownExercises, removeGymEntry, saveGymEntry, type GymEntryInput } from './lib/gym';
 import { setActivityDrills, setActivityNote, type DrillCounts } from './lib/training';
 import { isAndroidApp, venueVisits, withVenueVisits } from './lib/venueVisits';
+import { saveWatchResults, watchResults, type WatchResult } from './lib/watchResults';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
@@ -54,6 +55,8 @@ export default function App() {
   const unsaved = useRef(false);
   const [visitSaveFailed, setVisitSaveFailed] = useState(false);
   const [healthSaveFailed, setHealthSaveFailed] = useState(false);
+  const [unlinkedWatchResults, setUnlinkedWatchResults] = useState<WatchResult[]>([]);
+  const [watchSaveFailed, setWatchSaveFailed] = useState(false);
 
   // 앱을 다시 화면에 띄웠을 때 날짜가 바뀌었으면 구력과 오늘 표시를 갱신한다.
   useEffect(() => {
@@ -68,7 +71,30 @@ export default function App() {
     if (!isAndroidApp) return;
     let running = false;
     let stopped = false;
+    let watchRunning = false;
     let lastHealthSync = 0;
+    const syncWatch = async () => {
+      if (watchRunning || stopped || unsaved.current) return;
+      watchRunning = true;
+      try {
+        const { results } = await watchResults.pending();
+        if (stopped || unsaved.current) return;
+        const { data: saved, acknowledgements } = saveWatchResults(results);
+        if (saved) {
+          latest.current = withoutSample(withRoster(saved));
+          setData(latest.current);
+        }
+        const remaining = results.filter((result) => !acknowledgements.includes(result.id));
+        setUnlinkedWatchResults(remaining);
+        if (acknowledgements.length > 0) await watchResults.acknowledge({ ids: acknowledgements });
+        if (!stopped) setWatchSaveFailed(false);
+      } catch {
+        // The native queue keeps results until storage confirms the write.
+        if (!stopped) setWatchSaveFailed(true);
+      } finally {
+        watchRunning = false;
+      }
+    };
     const syncHealth = async () => {
       if (stopped || unsaved.current || Date.now() - lastHealthSync < 60_000) return;
       lastHealthSync = Date.now();
@@ -112,6 +138,7 @@ export default function App() {
       } catch {
         if (!stopped) setVisitSaveFailed(true);
       } finally {
+        void syncWatch();
         await syncHealth();
         running = false;
       }
@@ -178,6 +205,23 @@ export default function App() {
       return true;
     } catch {
       return false;
+    }
+  };
+
+  const attachWatchResult = (result: WatchResult, activityId: string) => {
+    if (unsaved.current) return;
+    try {
+      const { data: saved, acknowledgements } = saveWatchResults([{ ...result, activityId }]);
+      if (saved) {
+        latest.current = withoutSample(withRoster(saved));
+        setData(latest.current);
+      }
+      if (acknowledgements.length > 0) {
+        setUnlinkedWatchResults((current) => current.filter((event) => event.id !== result.id));
+        void watchResults.acknowledge({ ids: acknowledgements }).catch(() => {});
+      }
+    } catch {
+      setSaveFailed(true);
     }
   };
 
@@ -357,6 +401,8 @@ export default function App() {
             onDeleteMatch={deleteMatch}
             onAddPerson={(name) => registerPerson(name, openActivity.place)}
             onSaveGameTotal={(count) => saveGameTotal(openActivity.id, count)}
+            watchResults={unlinkedWatchResults.filter((event) => toISODate(new Date(event.time)) === openActivity.date)}
+            onAttachWatchResult={(event) => attachWatchResult(event, openActivity.id)}
             onDeleteActivity={openActivity.source === 'venue' ? () => deleteAutomaticActivity(openActivity.id) : undefined}
             onBack={() => setOpenId(null)}
           />
@@ -385,6 +431,10 @@ export default function App() {
         <MonthSummary month={shown.month} summary={summary} />
         {visitSaveFailed && <p className="alert" role="alert">자동 기록을 반영하지 못했어요. 감지한 방문은 기기에서 다시 처리합니다.</p>}
         {healthSaveFailed && <p className="alert" role="status">삼성 헬스 경기 수를 동기화하지 못했어요. 연동 상태를 확인해 주세요.</p>}
+        {unlinkedWatchResults.length > 0 && <p className="alert" role="status">
+          워치 승패 {unlinkedWatchResults.length}건이 연결 대기 중이에요. 해당 날짜의 게임 활동에서 연결할 수 있어요.
+        </p>}
+        {watchSaveFailed && <p className="alert" role="status">워치 기록 동기화가 지연되고 있어요. 앱을 다시 열면 재시도해요.</p>}
         <div className="record-tools">
           {isAndroidApp && <a href="?page=venues">자동 기록 설정</a>}
           {isAndroidApp && <a href="?page=health">삼성 헬스 연동</a>}

@@ -1,0 +1,32 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.badmintonjournal.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "com.badmintonjournal.app"
+        minSdkVersion 30
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode rootProject.ext.journalVersionCode
+        versionName rootProject.ext.journalVersionName
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    sourceSets.main.java.srcDir '../shared/src/main/java'
+}
+
+dependencies {
+    implementation "com.google.android.gms:play-services-wearable:$wearableServicesVersion"
+    testImplementation "junit:junit:$junitVersion"
+}

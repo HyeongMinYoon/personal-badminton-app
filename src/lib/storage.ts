@@ -40,6 +40,8 @@ export interface AppData {
   rosterVersion?: number;
   /** 네이티브 방문 대기열의 재전송으로 이미 처리한 활동이 되살아나지 않게 한다. */
   receivedVenueVisits?: string[];
+  /** 워치에서 재전송된 경기가 중복되거나, 삭제한 뒤 되살아나는 것을 막는다. */
+  receivedWatchResults?: string[];
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -80,7 +82,8 @@ function parseMatch(v: unknown): Match | null {
   if (typeof v !== 'object' || v === null) return null;
   const m = v as Record<string, unknown>;
   if (typeof m.id !== 'string' || typeof m.activityId !== 'string' || !isMatchResult(m.result)) return null;
-  if (typeof m.loserScore !== 'number' || !Number.isInteger(m.loserScore) || m.loserScore < 0) return null;
+  if (m.loserScore !== null
+    && (typeof m.loserScore !== 'number' || !Number.isInteger(m.loserScore) || m.loserScore < 0)) return null;
   const partnerId = typeof m.partnerId === 'string' ? m.partnerId : null;
   // 같은 사람이 파트너와 상대에 함께 있으면 화면에서 선택을 풀 수 없으므로 상대에서 뺀다.
   const opponentIds = Array.isArray(m.opponentIds)
@@ -176,6 +179,11 @@ export function parseData(raw: string | null): AppData {
     data.receivedVenueVisits = o.receivedVenueVisits.filter((id): id is string => typeof id === 'string');
   } else {
     delete data.receivedVenueVisits;
+  }
+  if (Array.isArray(o.receivedWatchResults)) {
+    data.receivedWatchResults = o.receivedWatchResults.filter((id): id is string => typeof id === 'string');
+  } else {
+    delete data.receivedWatchResults;
   }
   return data;
 }
