@@ -23,8 +23,8 @@ export interface Match {
   /** 이 경기가 속한 활동의 id */
   activityId: string;
   result: MatchResult;
-  /** 패한 팀의 점수. 승이면 상대 팀, 패이면 우리 팀 점수다. */
-  loserScore: number;
+  /** 패한 팀의 점수. 워치에서 승패만 기록했으면 null이다. */
+  loserScore: number | null;
   /** 파트너의 person.id. 아직 입력하지 않았으면 null */
   partnerId: string | null;
   /** 상대의 person.id. 0~2명 */
@@ -49,7 +49,8 @@ export function fullScore(result: MatchResult, loserScore: number): { ours: numb
 }
 
 /** 화면에 쓰는 점수 표기. 예: 25–17 */
-export function scoreText(result: MatchResult, loserScore: number): string {
+export function scoreText(result: MatchResult, loserScore: number | null): string {
+  if (loserScore === null) return '점수 미입력';
   const { ours, theirs } = fullScore(result, loserScore);
   return `${ours}–${theirs}`;
 }
@@ -71,7 +72,7 @@ function newId(now: Date): string {
 
 export interface MatchInput {
   result: MatchResult;
-  loserScore: number;
+  loserScore: number | null;
   partnerId: string | null;
   opponentIds: string[];
 }
