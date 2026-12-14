@@ -90,7 +90,7 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                     <span className="activity__main">
                       <span className="activity__type">
                         <span className={`dot dot--${a.type}`} />
-                        {TYPE_LABEL[a.type]}
+                        {TYPE_LABEL[a.type]}{a.source === 'venue' ? ' · 자동' : ''}
                       </span>
                       <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
                       {a.type === 'training' && trainingSummary(a) && <span className="activity__note">{trainingSummary(a)}</span>}

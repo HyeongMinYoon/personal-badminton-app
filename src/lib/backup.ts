@@ -2,7 +2,7 @@ import { parseData, SCHEMA_VERSION, STORAGE_KEY } from './storage';
 
 const FORMAT = 'personal-badminton-app-backup';
 const BACKUP_VERSION = 1;
-const COLLECTIONS = ['activities', 'matches', 'people', 'expenses', 'basics', 'exercises'] as const;
+const COLLECTIONS = ['activities', 'matches', 'people', 'expenses', 'basics', 'exercises', 'receivedVenueVisits'] as const;
 
 export function exportBackup(store: Pick<Storage, 'getItem'> = localStorage): string | null {
   const source = store.getItem(STORAGE_KEY);
@@ -32,9 +32,10 @@ export function readBackup(file: string) {
   for (const key of COLLECTIONS) {
     if (!(key in source)) continue; // 예전 버전에는 뒤에 추가된 목록이 없을 수 있다.
     const list = source[key];
-    if (!Array.isArray(list) || list.length !== data[key].length) throw new Error('백업에 읽을 수 없는 기록이 있습니다.');
+    const parsedList = data[key];
+    if (!Array.isArray(list) || !parsedList || list.length !== parsedList.length) throw new Error('백업에 읽을 수 없는 기록이 있습니다.');
     for (const [index, item] of list.entries()) {
-      const parsed = data[key][index];
+      const parsed = parsedList[index];
       const unchanged = isRecord(item) && isRecord(parsed)
         ? Object.entries(item).every(([field, value]) => JSON.stringify(parsed[field]) === JSON.stringify(value))
         : item === parsed;
