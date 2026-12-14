@@ -62,3 +62,5 @@ cd android
 ```
 
 테스트 APK는 `android/app/build/outputs/apk/debug/app-debug.apk`에 생성돼요. 테스트 APK의 앱 ID는 `com.badmintonjournal.app.debug`예요. 실제 기록을 옮기기 전에 테스트용 데이터로 백업 복원과 잠금 화면 체류 감지를 확인해요. 60분 미만에 이탈했을 때는 0건, 화면을 잠근 채 60분 이상 체류했을 때는 1건, 별도로 재방문했을 때는 한 건이 더 생겨야 해요.
+
+개인 설치본에 체육관 목록을 포함하려면 `npx cap sync android` 이후에 `android/app/src/main/assets/public/venue-preset.json`을 넣어요. `club`, `name`, `latitude`, `longitude`를 담은 배열을 사용해요. 목록을 포함한 설치본은 자동 기록 설정에서 한 번에 등록할 수 있어요. 앱 업데이트에는 처음 설치한 버전과 같은 앱 ID와 서명 키를 사용해요.

@@ -86,6 +86,13 @@ export function VenuesPage() {
           <button className="btn btn--tonal" type="button" disabled={busy} onClick={() => void run(() => venueVisits.openSettings())}>안드로이드 앱 설정</button>
         </>}
         {monitor?.monitorError && <p role="status">안드로이드가 위치 감지를 중단했어요. 감지를 다시 시작해 주세요.</p>}
+        {!editing && !!monitor?.preset?.length && <>
+          <p>{monitor.preset.map(({ name }) => name).join(' · ')}</p>
+          <button className="btn btn--primary" type="button" disabled={busy || !monitor.background} onClick={() => void run(async () => {
+            await venueVisits.enablePreset();
+            setMessage(`체육관 ${monitor.preset.length}곳의 자동 기록을 켰어요.`);
+          })}>{monitor.preset.length}곳 등록하고 자동 기록 켜기</button>
+        </>}
         {monitor?.venues.some((venue) => venue.enabled) && monitor.background &&
           <button type="button" className="btn btn--tonal" disabled={busy} onClick={() => void run(async () => {
             await venueVisits.restartMonitoring();

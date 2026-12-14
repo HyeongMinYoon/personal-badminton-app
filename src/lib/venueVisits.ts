@@ -31,11 +31,12 @@ interface PermissionState {
 }
 
 interface VenueVisitsPlugin {
-  state(): Promise<PermissionState & { monitorError: boolean; venues: Venue[] }>;
+  state(): Promise<PermissionState & { monitorError: boolean; venues: Venue[]; preset: Pick<Venue, 'club' | 'name'>[] }>;
   requestPosition(): Promise<PermissionState>;
   openSettings(): Promise<void>;
   currentPosition(): Promise<Position>;
   saveVenue(options: VenueInput & { id?: string }): Promise<void>;
+  enablePreset(): Promise<void>;
   deleteVenue(options: { id: string }): Promise<void>;
   restartMonitoring(): Promise<void>;
   pendingVisits(): Promise<{ visits: Visit[] }>;

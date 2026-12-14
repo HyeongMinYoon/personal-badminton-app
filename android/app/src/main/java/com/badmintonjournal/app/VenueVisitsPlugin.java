@@ -43,8 +43,9 @@ public class VenueVisitsPlugin extends Plugin {
                 JSObject data = permissions();
                 data.put("venues", values(store.read("venues")));
                 data.put("monitorError", store.read("status").optBoolean("error"));
+                data.put("preset", VenuePreset.read(getContext()));
                 call.resolve(data);
-            } catch (JSONException exception) {
+            } catch (IOException | JSONException exception) {
                 call.reject("체육관 설정을 읽지 못했어요.");
             }
         }
@@ -126,7 +127,7 @@ public class VenueVisitsPlugin extends Plugin {
             try {
                 VenueStore store = new VenueStore(getContext());
                 JSONObject venues = store.read("venues");
-                if ((oldId != null && !venues.has(oldId)) || (oldId == null && venues.length() >= 90)) {
+                if ((oldId != null && !venues.has(oldId)) || (oldId == null && venues.length() >= VenuePreset.MAX_VENUES)) {
                     call.reject("체육관 목록을 다시 열고 시도해 주세요.");
                     return;
                 }
@@ -152,6 +153,55 @@ public class VenueVisitsPlugin extends Plugin {
                 call.reject("체육관 설정을 저장하지 못했어요.");
             }
         }
+    }
+
+    @PluginMethod
+    public void enablePreset(PluginCall call) {
+        synchronized (VenueReceiver.LOCK) {
+            if (changingVenue || !VenueReceiver.canMonitor(getContext())) {
+                call.reject("위치 권한과 체육관 설정을 확인해 주세요.");
+                return;
+            }
+            try {
+                var preset = VenuePreset.read(getContext());
+                if (preset.length() == 0) {
+                    call.reject("이 앱에 포함된 체육관 목록이 없어요.");
+                    return;
+                }
+                VenueStore store = new VenueStore(getContext());
+                VenuePreset.Plan plan = VenuePreset.plan(store.read("venues"), preset);
+                if (plan.registrations().length() == 0) {
+                    call.resolve();
+                    return;
+                }
+                changingVenue = true;
+                VenueReceiver.register(getContext(), plan.registrations()).addOnCompleteListener(task -> {
+                    synchronized (VenueReceiver.LOCK) {
+                        try {
+                            if (!task.isSuccessful()) {
+                                discardPresetRegistrations(plan);
+                                call.reject("체류 감지를 등록하지 못했어요. 위치 서비스와 Google Play 서비스를 확인해 주세요.");
+                                return;
+                            }
+                            store.write("venues", plan.venues());
+                            call.resolve();
+                        } catch (RuntimeException exception) {
+                            discardPresetRegistrations(plan);
+                            call.reject("체육관 설정을 저장하지 못했어요.");
+                        } finally {
+                            changingVenue = false;
+                        }
+                    }
+                });
+            } catch (IOException | JSONException | RuntimeException exception) {
+                changingVenue = false;
+                call.reject("체육관 목록을 등록하지 못했어요.");
+            }
+        }
+    }
+
+    private void discardPresetRegistrations(VenuePreset.Plan plan) {
+        plan.registrations().keys().forEachRemaining(this::removeFence);
     }
 
     private void finishSave(PluginCall call, VenueStore store, JSONObject venues, String oldId, String id, JSONObject venue) {
