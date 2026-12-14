@@ -17,7 +17,7 @@ export function MonthSummary({ month, summary }: Props) {
       </p>
       <p className="summary__tile">
         <span className="summary__value">{summary.games}</span>
-        <span className="summary__label">게임</span>
+        <span className="summary__label">{summary.estimated ? '게임 (추정 포함)' : '게임'}</span>
       </p>
       <p className="summary__tile">
         <span className={`summary__value${long ? ' summary__value--long' : ''}`}>
