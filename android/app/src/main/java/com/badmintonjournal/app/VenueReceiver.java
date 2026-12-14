@@ -94,6 +94,7 @@ public final class VenueReceiver extends BroadcastReceiver {
                         throw exception;
                     }
                 }
+                WatchNotificationReceiver.onVenueChanged(context);
                 return;
             }
             GeofencingEvent event = GeofencingEvent.fromIntent(intent);
@@ -124,6 +125,7 @@ public final class VenueReceiver extends BroadcastReceiver {
                 store.writeVisit(active, pending, completed);
                 completedNewVisit = completed.length() > previousSize;
             }
+            WatchNotificationReceiver.onVenueChanged(context);
             if (completedNewVisit) HealthGameSync.enqueueAfterVisit(context);
         } catch (JSONException | RuntimeException exception) {
             Log.w("VenueVisits", "Unable to process a venue event");

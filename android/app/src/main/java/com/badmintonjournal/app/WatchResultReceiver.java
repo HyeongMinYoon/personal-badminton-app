@@ -10,6 +10,7 @@ import com.google.android.gms.wearable.DataItem;
 import com.google.android.gms.wearable.DataMapItem;
 import com.google.android.gms.wearable.Wearable;
 import com.google.android.gms.wearable.WearableListenerService;
+import java.util.HashMap;
 import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -53,7 +54,9 @@ public final class WatchResultReceiver extends WearableListenerService {
 
     static Map<String, ?> snapshot(Context context) {
         synchronized (LOCK) {
-            return inbox(context).getAll();
+            var results = new HashMap<>(inbox(context).getAll());
+            results.keySet().removeIf(id -> !WatchPacket.validId(id));
+            return results;
         }
     }
 }

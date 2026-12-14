@@ -218,6 +218,7 @@ public class VenueVisitsPlugin extends Plugin {
             }
             if (oldId != null) removeFence(oldId);
             changingVenue = false;
+            WatchNotificationReceiver.onVenueChanged(getContext());
             call.resolve();
         }
     }
@@ -236,6 +237,7 @@ public class VenueVisitsPlugin extends Plugin {
                 if (id != null && venues.remove(id) != null) {
                     store.write("venues", venues);
                     removeFence(id);
+                    WatchNotificationReceiver.onVenueChanged(getContext());
                 }
                 call.resolve();
             } catch (JSONException | RuntimeException exception) {

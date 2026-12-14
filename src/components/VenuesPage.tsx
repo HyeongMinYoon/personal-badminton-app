@@ -3,6 +3,7 @@ import { addableTypes, knownPlaces } from '../lib/activities';
 import { loadData } from '../lib/storage';
 import { venueVisits, type Venue } from '../lib/venueVisits';
 import { DeleteButton } from './DeleteButton';
+import { WatchNotificationSetting } from './WatchNotificationSetting';
 
 type MonitorState = Awaited<ReturnType<typeof venueVisits.state>>;
 
@@ -144,6 +145,7 @@ export function VenuesPage() {
           </>
         )}
         {message && <p role="status">{message}</p>}
+        <WatchNotificationSetting />
       </section>
     </main>
   );

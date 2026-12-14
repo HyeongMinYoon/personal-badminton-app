@@ -10,9 +10,20 @@ export interface WatchResult {
   activityId?: string;
 }
 
+export interface WatchNotificationState {
+  enabled: boolean;
+  allowed: boolean;
+  inside: boolean;
+  visible: boolean;
+}
+
 interface WatchResultsPlugin {
   pending(): Promise<{ results: WatchResult[] }>;
   acknowledge(options: { ids: string[] }): Promise<void>;
+  notificationState(): Promise<WatchNotificationState>;
+  enableNotification(): Promise<WatchNotificationState>;
+  disableNotification(): Promise<WatchNotificationState>;
+  notificationSettings(): Promise<void>;
 }
 
 export const watchResults = registerPlugin<WatchResultsPlugin>('WatchResults');

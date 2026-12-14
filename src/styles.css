@@ -1740,3 +1740,13 @@ input:focus-visible,
   border-radius: .75rem;
 }
 
+.watch-notification-setting {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.watch-notification-setting h2 {
+  margin: 0;
+  font-size: 1rem;
+}
