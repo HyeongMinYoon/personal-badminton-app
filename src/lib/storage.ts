@@ -2,6 +2,7 @@ import { isActivityType, type Activity } from './activities';
 import { cleanText, isBasicStatus, type BasicCard } from './basics';
 import { parseISODate, type ISODate } from './date';
 import { isExpenseCategory, MAX_AMOUNT, type Expense } from './expenses';
+import { isGameTotal } from './gameTotals';
 import { parseExercises, parseGymEntries } from './gym';
 import { isMatchResult, MAX_OPPONENTS, type Match, type Person } from './matches';
 import { cleanDrills } from './training';
@@ -37,6 +38,8 @@ export interface AppData {
   rosterSeeded?: boolean;
   /** 마지막으로 넣은 미리 등록하는 사람 목록의 판 */
   rosterVersion?: number;
+  /** 네이티브 방문 대기열의 재전송으로 이미 처리한 활동이 되살아나지 않게 한다. */
+  receivedVenueVisits?: string[];
 }
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -69,6 +72,7 @@ function parseActivity(v: unknown): Activity | null {
   const gym = parseGymEntries(a.gym);
   if (gym) activity.gym = gym;
   else delete activity.gym;
+  if (!isGameTotal(a.gameTotal)) delete activity.gameTotal;
   return activity;
 }
 
@@ -168,6 +172,11 @@ export function parseData(raw: string | null): AppData {
   if ('rosterSeeded' in o) data.rosterSeeded = o.rosterSeeded === true;
   if (typeof o.sampleVersion !== 'number' || !Number.isFinite(o.sampleVersion)) delete data.sampleVersion;
   if (typeof o.rosterVersion !== 'number' || !Number.isFinite(o.rosterVersion)) delete data.rosterVersion;
+  if (Array.isArray(o.receivedVenueVisits)) {
+    data.receivedVenueVisits = o.receivedVenueVisits.filter((id): id is string => typeof id === 'string');
+  } else {
+    delete data.receivedVenueVisits;
+  }
   return data;
 }
 

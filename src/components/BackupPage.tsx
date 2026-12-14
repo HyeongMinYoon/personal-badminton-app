@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { exportBackup, readBackup, restoreBackup } from '../lib/backup';
 import { toISODate } from '../lib/date';
+import { isAndroidApp, venueVisits } from '../lib/venueVisits';
 
 export function BackupPage() {
   const [message, setMessage] = useState('');
@@ -8,17 +9,23 @@ export function BackupPage() {
   const [restored, setRestored] = useState(false);
   const [reading, setReading] = useState(false);
 
-  const download = () => {
+  const download = async () => {
     try {
       const file = exportBackup();
       if (file === null) {
         setMessage('이 앱에 저장된 기록이 없어요.');
         return;
       }
+      const filename = `배드민턴-백업-${toISODate(new Date())}.json`;
+      if (isAndroidApp) {
+        const result = await venueVisits.saveBackupFile({ name: filename, contents: file });
+        setMessage(result.saved ? '백업 파일을 저장했어요.' : '');
+        return;
+      }
       const url = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `배드민턴-백업-${toISODate(new Date())}.json`;
+      link.download = filename;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       setMessage('다운로드에서 백업 파일을 확인해 주세요.');
