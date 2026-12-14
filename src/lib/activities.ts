@@ -29,6 +29,7 @@ export interface Activity {
   drills?: Partial<Record<'wall' | 'grip', number>>;
   /** 헬스장에서 한 훈련의 종목 줄(종목, 횟수, 세트). 적지 않았으면 없다. */
   gym?: GymEntry[];
+  source?: 'venue';
 }
 
 export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장'];
