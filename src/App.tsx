@@ -12,16 +12,18 @@ import { TabBar, type Tab } from './components/TabBar';
 import { TrainingDetail } from './components/TrainingDetail';
 import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, recordPlaces, type ActivityType } from './lib/activities';
 import { createBasic, placeBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
+import { exportBackup, readBackup } from './lib/backup';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { withRoster } from './lib/roster';
 import { withoutSample } from './lib/sample';
 import { placeMonthStats } from './lib/stats';
-import { loadData, saveData, type AppData } from './lib/storage';
+import { emptyData, loadData, saveData, type AppData } from './lib/storage';
 import { monthSummary } from './lib/summary';
 import { addExercise, knownExercises, removeGymEntry, saveGymEntry, type GymEntryInput } from './lib/gym';
 import { setActivityDrills, setActivityNote, type DrillCounts } from './lib/training';
+import { isAndroidApp, venueVisits, withVenueVisits } from './lib/venueVisits';
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
@@ -47,6 +49,8 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   // 한 번의 조작에서 연달아 고쳐도 앞선 변경을 잃지 않도록 최신 데이터를 따로 들고 있는다.
   const latest = useRef(data);
+  const unsaved = useRef(false);
+  const [visitSaveFailed, setVisitSaveFailed] = useState(false);
 
   // 앱을 다시 화면에 띄웠을 때 날짜가 바뀌었으면 구력과 오늘 표시를 갱신한다.
   useEffect(() => {
@@ -57,11 +61,56 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', refresh);
   }, []);
 
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    let running = false;
+    let stopped = false;
+    const sync = async () => {
+      if (running || document.visibilityState !== 'visible') return;
+      running = true;
+      try {
+        const { visits } = await venueVisits.pendingVisits();
+        if (stopped || visits.length === 0 || unsaved.current) return;
+        // 기존 기록을 파싱하면서 항목이 빠질 수 있으면 대기열을 그대로 둔다.
+        const file = exportBackup();
+        const backup = file === null ? null : readBackup(file);
+        const previous = backup?.data ?? emptyData();
+        const next = withVenueVisits(previous, visits);
+        if (next !== previous) {
+          const original: AppData = backup ? JSON.parse(backup.source) : previous;
+          const stored = {
+            ...original,
+            activities: [...original.activities, ...next.activities.slice(previous.activities.length)],
+            receivedVenueVisits: next.receivedVenueVisits,
+          };
+          if (!saveData(stored)) throw new Error('Unable to save automatic activities');
+          latest.current = withoutSample(withRoster(next));
+          setData(latest.current);
+        }
+        await venueVisits.acknowledgeVisits({ ids: visits.map((visit) => visit.id) });
+        if (!stopped) setVisitSaveFailed(false);
+      } catch {
+        if (!stopped) setVisitSaveFailed(true);
+      } finally {
+        running = false;
+      }
+    };
+    void sync();
+    document.addEventListener('visibilitychange', sync);
+    const interval = window.setInterval(sync, 15_000);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', sync);
+      window.clearInterval(interval);
+    };
+  }, []);
+
   const update = (change: (prev: AppData) => AppData) => {
     const next = change(latest.current);
     latest.current = next;
     setData(next);
-    setSaveFailed(!saveData(next));
+    unsaved.current = !saveData(next);
+    setSaveFailed(unsaved.current);
   };
 
   const byDate = useMemo(() => activitiesByDate(data.activities), [data.activities]);
@@ -100,6 +149,26 @@ export default function App() {
   // 경기 기록만 지운다. 활동과 장소별 사람 목록은 그대로 둔다.
   const deleteMatch = (matchId: string) => {
     update((d) => ({ ...d, matches: removeMatch(d.matches, matchId) }));
+  };
+
+  const deleteAutomaticActivity = (id: string) => {
+    const previous = latest.current;
+    if (!previous.activities.some((activity) => activity.id === id && activity.source === 'venue')) return;
+    const next = {
+      ...previous,
+      activities: previous.activities.filter((activity) => activity.id !== id),
+      matches: previous.matches.filter((match) => match.activityId !== id),
+      expenses: previous.expenses.map((expense) => expense.activityId === id ? { ...expense, activityId: null } : expense),
+    };
+    if (!saveData(next)) {
+      setSaveFailed(true);
+      return;
+    }
+    latest.current = next;
+    setData(next);
+    unsaved.current = false;
+    setSaveFailed(false);
+    setOpenId(null);
   };
 
   // 훈련의 세부 내용을 저장한다. 집 훈련은 종목별 횟수(drills)도 함께 저장하고, 다른 장소는 글만 저장한다.
@@ -252,6 +321,7 @@ export default function App() {
             onSaveMatch={(matchId, input) => saveMatch(openActivity.id, matchId, input)}
             onDeleteMatch={deleteMatch}
             onAddPerson={(name) => registerPerson(name, openActivity.place)}
+            onDeleteActivity={openActivity.source === 'venue' ? () => deleteAutomaticActivity(openActivity.id) : undefined}
             onBack={() => setOpenId(null)}
           />
         </main>
@@ -277,7 +347,11 @@ export default function App() {
           onSelect={setSelected}
         />
         <MonthSummary month={shown.month} summary={summary} />
-        <div className="record-tools"><a href="?page=backup">기록 백업</a></div>
+        {visitSaveFailed && <p className="alert" role="alert">자동 기록을 반영하지 못했어요. 감지한 방문은 기기에서 다시 처리합니다.</p>}
+        <div className="record-tools">
+          {isAndroidApp && <a href="?page=venues">자동 기록 설정</a>}
+          <a href="?page=backup">기록 백업</a>
+        </div>
         {selected && (
           <DaySheet
             key={selected}

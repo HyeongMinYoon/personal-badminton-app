@@ -12,6 +12,7 @@ import {
 } from '../lib/matches';
 import { ChevronLeft } from './icons';
 import { MatchForm } from './MatchForm';
+import { DeleteButton } from './DeleteButton';
 
 interface Props {
   activity: Activity;
@@ -23,6 +24,7 @@ interface Props {
   onSaveMatch: (matchId: string | null, input: MatchInput) => void;
   onDeleteMatch: (matchId: string) => void;
   onAddPerson: (name: string) => void;
+  onDeleteActivity?: () => void;
   onBack: () => void;
 }
 
@@ -38,7 +40,7 @@ function playersLine(match: Match, people: Person[]): string {
 }
 
 /** 게임 활동 하나의 상세: 날짜, 장소, 경기 수, 경기 목록과 경기 입력. */
-export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onBack }: Props) {
+export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onDeleteActivity, onBack }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -99,7 +101,7 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMat
           <ChevronLeft />
         </button>
         <div className="detail__titles">
-          <p className="detail__date">{formatKoreanDate(activity.date)} · 게임</p>
+          <p className="detail__date">{formatKoreanDate(activity.date)} · 게임{activity.source === 'venue' ? ' · 자동 기록' : ''}</p>
           <h1 ref={headingRef} className="detail__place" tabIndex={-1}>
             {placeLabel}
           </h1>
@@ -129,6 +131,9 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMat
       <button className="btn btn--primary btn--block" type="button" onClick={() => setEditing('new')}>
         + 경기
       </button>
+      {onDeleteActivity && <DeleteButton label="자동 활동 삭제"
+        question={matches.length > 0 ? `자동 활동과 연결된 경기 ${matches.length}건을 삭제할까요?` : '자동으로 추가된 활동을 삭제할까요?'}
+        onConfirm={onDeleteActivity} />}
     </div>
   );
 }
