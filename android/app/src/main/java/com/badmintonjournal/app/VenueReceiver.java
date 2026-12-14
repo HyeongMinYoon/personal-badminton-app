@@ -105,24 +105,32 @@ public final class VenueReceiver extends BroadcastReceiver {
                 return;
             }
             if (event.getTriggeringGeofences() == null) return;
+            boolean completedNewVisit;
             synchronized (LOCK) {
                 JSONObject venues = store.read("venues");
                 JSONObject active = store.read("active");
                 JSONObject pending = store.read("pending");
+                JSONObject completed = store.read("completed");
                 long now = System.currentTimeMillis();
+                for (Iterator<String> ids = completed.keys(); ids.hasNext();) {
+                    if (completed.getJSONObject(ids.next()).optLong("end") < now - 3 * 86_400_000L) ids.remove();
+                }
+                int previousSize = completed.length();
                 Location fix = event.getTriggeringLocation();
                 long eventTime = fix != null && fix.getTime() > 0 && fix.getTime() <= now ? fix.getTime() : now;
                 for (Geofence geofence : event.getTriggeringGeofences()) {
-                    applyEvent(venues, active, pending, geofence.getRequestId(), event.getGeofenceTransition(), eventTime);
+                    applyEvent(venues, active, pending, completed, geofence.getRequestId(), event.getGeofenceTransition(), eventTime);
                 }
-                store.writeVisit(active, pending);
+                store.writeVisit(active, pending, completed);
+                completedNewVisit = completed.length() > previousSize;
             }
+            if (completedNewVisit) HealthGameSync.enqueueAfterVisit(context);
         } catch (JSONException | RuntimeException exception) {
             Log.w("VenueVisits", "Unable to process a venue event");
         }
     }
 
-    static void applyEvent(JSONObject venues, JSONObject active, JSONObject pending, String id, int transition, long time)
+    static void applyEvent(JSONObject venues, JSONObject active, JSONObject pending, JSONObject completed, String id, int transition, long time)
         throws JSONException {
         JSONObject venue = venues.optJSONObject(id);
         if (venue == null || !venue.optBoolean("enabled")) return;
@@ -130,6 +138,18 @@ public final class VenueReceiver extends BroadcastReceiver {
         if (transition == Geofence.GEOFENCE_TRANSITION_EXIT) {
             if (visit == null || time >= Math.max(visit.optLong("startedAt"), visit.optLong("exitedAt"))) {
                 active.put(id, new JSONObject().put("exitedAt", time));
+                if (visit != null && visit.has("receipt")) {
+                    String receipt = visit.getString("receipt");
+                    long start = visit.getLong("recordedStart");
+                    boolean stillVisiting = false;
+                    for (Iterator<String> ids = active.keys(); ids.hasNext();) {
+                        JSONObject other = active.getJSONObject(ids.next());
+                        if (receipt.equals(other.optString("receipt"))) stillVisiting = true;
+                    }
+                    if (!stillVisiting && time - start >= DWELL_MS) {
+                        completed.put(receipt, new JSONObject().put("start", start).put("end", time));
+                    }
+                }
             }
             return;
         }
@@ -142,6 +162,7 @@ public final class VenueReceiver extends BroadcastReceiver {
         }
         if (visit.optBoolean("recorded") || time < visit.optLong("startedAt")) return;
         boolean alreadyRecorded = false;
+        JSONObject linked = null;
         ArrayList<JSONObject> overlapping = new ArrayList<>();
         Iterator<String> keys = active.keys();
         while (keys.hasNext()) {
@@ -150,17 +171,24 @@ public final class VenueReceiver extends BroadcastReceiver {
             if (!otherId.equals(id) && !other.has("exitedAt") && overlaps(venue, venues.optJSONObject(otherId))) {
                 overlapping.add(other);
                 alreadyRecorded |= other.optBoolean("recorded");
+                if (other.has("receipt")) linked = other;
             }
         }
         if (alreadyRecorded) {
             visit.put("recorded", true);
+            if (linked != null) tagVisit(visit, linked.getString("receipt"), linked.getLong("recordedStart"));
         } else if (dwelling) {
             String receipt = UUID.randomUUID().toString();
+            long start = visit.getLong("startedAt");
             pending.put(receipt, new JSONObject().put("id", receipt).put("club", venue.getString("club"))
-                .put("startedAt", visit.getLong("startedAt")));
-            visit.put("recorded", true);
-            for (JSONObject other : overlapping) other.put("recorded", true);
+                .put("startedAt", start));
+            tagVisit(visit, receipt, start);
+            for (JSONObject other : overlapping) tagVisit(other, receipt, start);
         }
+    }
+
+    private static void tagVisit(JSONObject visit, String receipt, long start) throws JSONException {
+        visit.put("recorded", true).put("receipt", receipt).put("recordedStart", start);
     }
 
     private static boolean overlaps(JSONObject first, JSONObject second) throws JSONException {

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { displayPlace, type Activity } from '../lib/activities';
 import { formatKoreanDate } from '../lib/date';
+import { shownGameTotal } from '../lib/gameTotals';
 import {
   peopleAt,
   playerNames,
@@ -24,6 +25,7 @@ interface Props {
   onSaveMatch: (matchId: string | null, input: MatchInput) => void;
   onDeleteMatch: (matchId: string) => void;
   onAddPerson: (name: string) => void;
+  onSaveGameTotal: (count: number) => boolean;
   onDeleteActivity?: () => void;
   onBack: () => void;
 }
@@ -40,8 +42,10 @@ function playersLine(match: Match, people: Person[]): string {
 }
 
 /** 게임 활동 하나의 상세: 날짜, 장소, 경기 수, 경기 목록과 경기 입력. */
-export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onDeleteActivity, onBack }: Props) {
+export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMatch, onAddPerson, onSaveGameTotal, onDeleteActivity, onBack }: Props) {
   const [editing, setEditing] = useState<Editing>(null);
+  const [gameCount, setGameCount] = useState<string | null>(null);
+  const [gameCountFailed, setGameCountFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // 화면이 바뀔 때마다 맨 위로 올리고 제목으로 초점을 옮긴다.
@@ -53,6 +57,15 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMat
   const placeLabel = activity.place ? displayPlace(activity.place) : '장소 없음';
   const placePeople = peopleAt(people, activity.place);
   const editingMatch = editing && editing !== 'new' ? matches.find((m) => m.id === editing) ?? null : null;
+  const total = shownGameTotal(activity, matches.length);
+  const suggestion = activity.gameTotal?.kind === 'review' && activity.gameTotal.count > matches.length ? activity.gameTotal.count : null;
+  const submitGameCount = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const count = Number(gameCount);
+    if (!Number.isInteger(count) || count < matches.length || count > 99) return;
+    if (onSaveGameTotal(count)) setGameCount(null);
+    else setGameCountFailed(true);
+  };
 
   if (editing) {
     const number = editingMatch ? matches.indexOf(editingMatch) + 1 : matches.length + 1;
@@ -106,9 +119,24 @@ export function GameDetail({ activity, matches, people, onSaveMatch, onDeleteMat
             {placeLabel}
           </h1>
         </div>
-        <p className="detail__count">{matches.length} 게임</p>
+        <p className="detail__count">{total.approximate ? '약 ' : ''}{total.count} 게임</p>
       </div>
 
+      {suggestion !== null && <p>기타 운동에서 추정한 경기 수는 약 {suggestion}게임이에요. 맞으면 총 게임 수에 반영할 수 있어요.</p>}
+      {gameCount === null ? (
+        <button className="btn btn--tonal" type="button" onClick={() => {
+          setGameCountFailed(false);
+          setGameCount(String(suggestion ?? total.count));
+        }}>총 게임 수 수정</button>
+      ) : (
+        <form className="venue-form" onSubmit={submitGameCount}>
+          <label>총 게임 수<input className="career__input" autoFocus type="number" inputMode="numeric" required
+            min={matches.length} max={99} step={1} value={gameCount} onChange={(event) => setGameCount(event.target.value)} /></label>
+          <button className="btn btn--primary" type="submit">저장</button>
+          <button className="btn btn--quiet" type="button" onClick={() => setGameCount(null)}>취소</button>
+          {gameCountFailed && <p role="alert">총 게임 수를 저장하지 못했어요.</p>}
+        </form>
+      )}
       {matches.length === 0 ? (
         <p className="detail__empty">기록한 경기가 없습니다.</p>
       ) : (

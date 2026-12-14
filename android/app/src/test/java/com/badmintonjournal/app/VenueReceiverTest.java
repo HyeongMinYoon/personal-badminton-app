@@ -12,6 +12,7 @@ public class VenueReceiverTest {
     private final JSONObject venues = new JSONObject();
     private JSONObject active = new JSONObject();
     private JSONObject pending = new JSONObject();
+    private final JSONObject completed = new JSONObject();
     private final long hour = VenueReceiver.DWELL_MS;
     private final long start = 10 * hour;
 
@@ -21,7 +22,7 @@ public class VenueReceiverTest {
     }
 
     private void transition(String id, int type, long time) throws Exception {
-        VenueReceiver.applyEvent(venues, active, pending, id, type, time);
+        VenueReceiver.applyEvent(venues, active, pending, completed, id, type, time);
     }
 
     @Test
@@ -33,6 +34,7 @@ public class VenueReceiverTest {
         transition("second", GEOFENCE_TRANSITION_ENTER, start + hour / 2);
         transition("second", GEOFENCE_TRANSITION_EXIT, start + hour);
         assertEquals(0, pending.length());
+        assertEquals(0, completed.length());
     }
 
     @Test
@@ -65,6 +67,11 @@ public class VenueReceiverTest {
         transition("first", GEOFENCE_TRANSITION_EXIT, start + hour + 1);
         transition("second", GEOFENCE_TRANSITION_DWELL, start + hour + 2);
         assertEquals(1, pending.length());
+        assertEquals(0, completed.length());
+        transition("second", GEOFENCE_TRANSITION_EXIT, start + hour + 10);
+        JSONObject visit = completed.getJSONObject(pending.keys().next());
+        assertEquals(start, visit.getLong("start"));
+        assertEquals(start + hour + 10, visit.getLong("end"));
     }
 
     @Test

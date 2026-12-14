@@ -2,6 +2,7 @@ import { isActivityType, type Activity } from './activities';
 import { cleanText, isBasicStatus, type BasicCard } from './basics';
 import { parseISODate, type ISODate } from './date';
 import { isExpenseCategory, MAX_AMOUNT, type Expense } from './expenses';
+import { isGameTotal } from './gameTotals';
 import { parseExercises, parseGymEntries } from './gym';
 import { isMatchResult, MAX_OPPONENTS, type Match, type Person } from './matches';
 import { cleanDrills } from './training';
@@ -71,6 +72,7 @@ function parseActivity(v: unknown): Activity | null {
   const gym = parseGymEntries(a.gym);
   if (gym) activity.gym = gym;
   else delete activity.gym;
+  if (!isGameTotal(a.gameTotal)) delete activity.gameTotal;
   return activity;
 }
 

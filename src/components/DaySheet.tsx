@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { addableTypes, displayPlace, TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
 import { formatKoreanDate, type ISODate } from '../lib/date';
+import { shownGameTotal } from '../lib/gameTotals';
 import { trainingSummary } from '../lib/training';
 import { ChevronLeft, ChevronRight, Close } from './icons';
 
@@ -86,6 +87,7 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
             ) : (
               <ul className="sheet__list">
                 {activities.map((a) => {
+                  const total = shownGameTotal(a, matchCounts.get(a.id) ?? 0);
                   const main = (
                     <span className="activity__main">
                       <span className="activity__type">
@@ -102,7 +104,10 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                       <button className={`activity activity--open activity--${a.type}`} type="button" onClick={() => onOpen(a)}>
                         {main}
                         {a.type === 'game' ? (
-                          <span className="activity__count">{matchCounts.get(a.id) ?? 0} 게임</span>
+                          <span className="activity__count">
+                            {a.gameTotal?.kind === 'review' && a.gameTotal.count > total.count
+                              ? '추정 확인' : `${total.approximate ? '약 ' : ''}${total.count} 게임`}
+                          </span>
                         ) : (
                           <span className="activity__arrow">
                             <ChevronRight />

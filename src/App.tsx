@@ -12,9 +12,11 @@ import { TabBar, type Tab } from './components/TabBar';
 import { TrainingDetail } from './components/TrainingDetail';
 import { activitiesByDate, activitiesOn, activityYears, createActivity, knownPlaces, recordPlaces, type ActivityType } from './lib/activities';
 import { createBasic, placeBasic, removeBasic, renameBasic, type BasicStatus } from './lib/basics';
-import { exportBackup, readBackup } from './lib/backup';
+import { exportBackup, readBackup, updateSavedGameTotals } from './lib/backup';
 import { addMonths, toISODate, type ISODate } from './lib/date';
 import { createExpense, removeExpense, updateExpense, type ExpenseInput } from './lib/expenses';
+import { withHealthGameCounts } from './lib/gameTotals';
+import { healthGames } from './lib/healthGames';
 import { addPerson, createMatch, matchCounts, matchesOf, removeMatch, updateMatch, type MatchInput } from './lib/matches';
 import { withRoster } from './lib/roster';
 import { withoutSample } from './lib/sample';
@@ -51,6 +53,7 @@ export default function App() {
   const latest = useRef(data);
   const unsaved = useRef(false);
   const [visitSaveFailed, setVisitSaveFailed] = useState(false);
+  const [healthSaveFailed, setHealthSaveFailed] = useState(false);
 
   // 앱을 다시 화면에 띄웠을 때 날짜가 바뀌었으면 구력과 오늘 표시를 갱신한다.
   useEffect(() => {
@@ -65,6 +68,23 @@ export default function App() {
     if (!isAndroidApp) return;
     let running = false;
     let stopped = false;
+    let lastHealthSync = 0;
+    const syncHealth = async () => {
+      if (stopped || unsaved.current || Date.now() - lastHealthSync < 60_000) return;
+      lastHealthSync = Date.now();
+      try {
+        const { counts: readings } = await healthGames.sync();
+        if (stopped || unsaved.current || readings.length === 0) return;
+        const saved = updateSavedGameTotals((activities) => withHealthGameCounts(activities, readings));
+        if (saved) {
+          latest.current = withoutSample(withRoster(saved));
+          setData(latest.current);
+        }
+        setHealthSaveFailed(false);
+      } catch {
+        if (!stopped) setHealthSaveFailed(true);
+      }
+    };
     const sync = async () => {
       if (running || document.visibilityState !== 'visible') return;
       running = true;
@@ -92,6 +112,7 @@ export default function App() {
       } catch {
         if (!stopped) setVisitSaveFailed(true);
       } finally {
+        await syncHealth();
         running = false;
       }
     };
@@ -144,6 +165,20 @@ export default function App() {
       ...d,
       matches: matchId ? updateMatch(d.matches, matchId, input) : [...d.matches, createMatch(activityId, input)],
     }));
+  };
+
+  const saveGameTotal = (activityId: string, count: number) => {
+    if (unsaved.current) return false;
+    try {
+      const saved = updateSavedGameTotals((activities) => activities.map((activity) =>
+        activity.id === activityId ? { ...activity, gameTotal: { count, kind: 'manual' } } : activity));
+      if (!saved) return false;
+      latest.current = withoutSample(withRoster(saved));
+      setData(latest.current);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   // 경기 기록만 지운다. 활동과 장소별 사람 목록은 그대로 둔다.
@@ -321,6 +356,7 @@ export default function App() {
             onSaveMatch={(matchId, input) => saveMatch(openActivity.id, matchId, input)}
             onDeleteMatch={deleteMatch}
             onAddPerson={(name) => registerPerson(name, openActivity.place)}
+            onSaveGameTotal={(count) => saveGameTotal(openActivity.id, count)}
             onDeleteActivity={openActivity.source === 'venue' ? () => deleteAutomaticActivity(openActivity.id) : undefined}
             onBack={() => setOpenId(null)}
           />
@@ -348,8 +384,10 @@ export default function App() {
         />
         <MonthSummary month={shown.month} summary={summary} />
         {visitSaveFailed && <p className="alert" role="alert">자동 기록을 반영하지 못했어요. 감지한 방문은 기기에서 다시 처리합니다.</p>}
+        {healthSaveFailed && <p className="alert" role="status">삼성 헬스 경기 수를 동기화하지 못했어요. 연동 상태를 확인해 주세요.</p>}
         <div className="record-tools">
           {isAndroidApp && <a href="?page=venues">자동 기록 설정</a>}
+          {isAndroidApp && <a href="?page=health">삼성 헬스 연동</a>}
           <a href="?page=backup">기록 백업</a>
         </div>
         {selected && (

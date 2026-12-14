@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(VenueVisitsPlugin.class);
+        registerPlugin(HealthGamesPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
