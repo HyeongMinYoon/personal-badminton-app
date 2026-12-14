@@ -1679,3 +1679,21 @@ input:focus-visible,
   color: var(--ink-dim);
 }
 
+.record-tools {
+  margin: 1rem 0;
+  text-align: center;
+}
+
+.record-tools a,
+.backup a {
+  color: inherit;
+}
+
+.backup {
+  margin: 1rem 0;
+}
+
+.backup input {
+  max-width: 100%;
+}
+

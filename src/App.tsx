@@ -26,11 +26,8 @@ import { setActivityDrills, setActivityNote, type DrillCounts } from './lib/trai
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     const loaded = loadData();
-    // 미리 등록하는 사람을 판마다 한 번만 넣고, 예전 판이 넣어 둔 예시 기록은 지운다.
-    // 직접 적은 기록은 건드리지 않는다. 저장에 실패해도 화면에는 보여준다.
-    const seeded = withoutSample(withRoster(loaded));
-    if (seeded !== loaded) saveData(seeded);
-    return seeded;
+    // 화면을 열기만 해서는 저장된 원본을 쓰지 않는다.
+    return withoutSample(withRoster(loaded));
   });
   const [saveFailed, setSaveFailed] = useState(false);
   const [today, setToday] = useState<ISODate>(() => toISODate(new Date()));
@@ -280,6 +277,7 @@ export default function App() {
           onSelect={setSelected}
         />
         <MonthSummary month={shown.month} summary={summary} />
+        <div className="record-tools"><a href="?page=backup">기록 백업</a></div>
         {selected && (
           <DaySheet
             key={selected}
