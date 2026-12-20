@@ -1,14 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { addableTypes, knownPlaces } from '../lib/activities';
 import { loadData } from '../lib/storage';
-import { venueVisits, type Venue } from '../lib/venueVisits';
+import { venueVisits, type Venue, type VenueMonitorState } from '../lib/venueVisits';
 import { DeleteButton } from './DeleteButton';
 import { WatchNotificationSetting } from './WatchNotificationSetting';
 
-type MonitorState = Awaited<ReturnType<typeof venueVisits.state>>;
+const detectionTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' });
+const eventLabels: Record<number, string> = { 1: '도착', 2: '퇴장', 4: '1시간 체류' };
 
 export function VenuesPage() {
-  const [monitor, setMonitor] = useState<MonitorState>();
+  const [monitor, setMonitor] = useState<VenueMonitorState>();
   const [editing, setEditing] = useState<Venue | 'new' | null>(null);
   const [position, setPosition] = useState<{ latitude: string; longitude: string }>({ latitude: '', longitude: '' });
   const [busy, setBusy] = useState(false);
@@ -25,7 +26,9 @@ export function VenuesPage() {
     refreshOnOpen();
     document.addEventListener('visibilitychange', refreshOnOpen);
     window.addEventListener('focus', refreshOnOpen);
+    const interval = window.setInterval(refreshOnOpen, 15_000);
     return () => {
+      window.clearInterval(interval);
       document.removeEventListener('visibilitychange', refreshOnOpen);
       window.removeEventListener('focus', refreshOnOpen);
     };
@@ -86,7 +89,16 @@ export function VenuesPage() {
           <p>화면이 꺼져 있을 때도 감지하려면 앱 권한의 위치에서 ‘항상 허용’을 선택해 주세요.</p>
           <button className="btn btn--tonal" type="button" disabled={busy} onClick={() => void run(() => venueVisits.openSettings())}>안드로이드 앱 설정</button>
         </>}
-        {monitor?.monitorError && <p role="status">안드로이드가 위치 감지를 중단했어요. 감지를 다시 시작해 주세요.</p>}
+        {monitor?.locationEnabled === false && <>
+          <p>휴대폰 위치가 꺼져 있어 체육관 방문을 감지할 수 없어요.</p>
+          <button className="btn btn--tonal" type="button" disabled={busy} onClick={() => void run(() => venueVisits.openLocationSettings())}>휴대폰 위치 설정</button>
+        </>}
+        {monitor?.monitorError && monitor.background && monitor.locationEnabled && (
+          <p role="status">위치 감지 등록을 다시 시도할 예정이에요.
+            {monitor.monitorErrorCode > 0 && ` (오류 ${monitor.monitorErrorCode})`}
+          </p>
+        )}
+        {!!monitor?.registeredAt && <p>마지막 감지 등록 {detectionTime.format(monitor.registeredAt)}</p>}
         {!editing && !!monitor?.preset?.length && <>
           <p>{monitor.preset.map(({ name }) => name).join(' · ')}</p>
           <button className="btn btn--primary" type="button" disabled={busy || !monitor.background} onClick={() => void run(async () => {
@@ -94,7 +106,7 @@ export function VenuesPage() {
             setMessage(`체육관 ${monitor.preset.length}곳의 자동 기록을 켰어요.`);
           })}>{monitor.preset.length}곳 등록하고 자동 기록 켜기</button>
         </>}
-        {monitor?.venues.some((venue) => venue.enabled) && monitor.background &&
+        {monitor?.venues.some((venue) => venue.enabled) && monitor.background && monitor.locationEnabled &&
           <button type="button" className="btn btn--tonal" disabled={busy} onClick={() => void run(async () => {
             await venueVisits.restartMonitoring();
             setMessage('자동 기록을 다시 시작했어요.');
@@ -132,14 +144,19 @@ export function VenuesPage() {
         ) : monitor && (
           <>
             <ul className="venue-list">
-              {monitor.venues.map((venue) => (
-                <li key={venue.id}>
-                  <strong>{venue.name}</strong>
-                  <p>{venue.club} · {venue.radius}m · {venue.enabled && monitor.background ? '감지 켜짐' : '감지 꺼짐'}</p>
-                  <button type="button" className="btn btn--tonal" disabled={busy} onClick={() => edit(venue)}>수정</button>
-                  {!busy && <DeleteButton quiet question={`${venue.name}의 감지 설정을 삭제할까요?`} onConfirm={() => void run(() => venueVisits.deleteVenue({ id: venue.id }))} />}
-                </li>
-              ))}
+              {monitor.venues.map((venue) => {
+                const lastEvent = monitor.lastEvents?.[venue.id];
+                const monitoring = venue.enabled && monitor.background && monitor.locationEnabled;
+                return (
+                  <li key={venue.id}>
+                    <strong>{venue.name}</strong>
+                    <p>{venue.club} · {venue.radius}m · {monitoring ? (monitor.monitorError ? '감지 복구 대기' : '감지 켜짐') : '감지 꺼짐'}</p>
+                    {lastEvent && eventLabels[lastEvent.transition] && <p>마지막 감지 {eventLabels[lastEvent.transition]} · {detectionTime.format(lastEvent.time)}</p>}
+                    <button type="button" className="btn btn--tonal" disabled={busy} onClick={() => edit(venue)}>수정</button>
+                    {!busy && <DeleteButton quiet question={`${venue.name}의 감지 설정을 삭제할까요?`} onConfirm={() => void run(() => venueVisits.deleteVenue({ id: venue.id }))} />}
+                  </li>
+                );
+              })}
             </ul>
             <button className="btn btn--primary" type="button" disabled={busy} onClick={() => edit('new')}>체육관 등록</button>
           </>

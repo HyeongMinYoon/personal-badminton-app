@@ -30,10 +30,21 @@ interface PermissionState {
   background: boolean;
 }
 
+export interface VenueMonitorState extends PermissionState {
+  monitorError: boolean;
+  monitorErrorCode: number;
+  locationEnabled: boolean;
+  registeredAt: number;
+  lastEvents: Record<string, { time: number; transition: number }>;
+  venues: Venue[];
+  preset: Pick<Venue, 'club' | 'name'>[];
+}
+
 interface VenueVisitsPlugin {
-  state(): Promise<PermissionState & { monitorError: boolean; venues: Venue[]; preset: Pick<Venue, 'club' | 'name'>[] }>;
+  state(): Promise<VenueMonitorState>;
   requestPosition(): Promise<PermissionState>;
   openSettings(): Promise<void>;
+  openLocationSettings(): Promise<void>;
   currentPosition(): Promise<Position>;
   saveVenue(options: VenueInput & { id?: string }): Promise<void>;
   enablePreset(): Promise<void>;

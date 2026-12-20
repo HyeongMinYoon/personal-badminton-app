@@ -22,10 +22,11 @@ final class VenueStore {
         }
     }
 
-    void writeVisit(JSONObject active, JSONObject pending, JSONObject completed) {
+    void writeVisit(JSONObject active, JSONObject pending, JSONObject completed, JSONObject lastEvents) {
         // A recorded visit and its queued activity must be committed together.
         if (!preferences.edit().putString("active", active.toString())
-            .putString("pending", pending.toString()).putString("completed", completed.toString()).commit()) {
+            .putString("pending", pending.toString()).putString("completed", completed.toString())
+            .putString("lastEvents", lastEvents.toString()).commit()) {
             throw new IllegalStateException("Unable to store automatic activity");
         }
     }

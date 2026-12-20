@@ -60,7 +60,7 @@ public final class WatchNotificationReceiver extends BroadcastReceiver {
                 throw new IllegalStateException("Cannot enable notifications");
             }
         }
-        refresh(context, true);
+        refresh(context, true, false);
     }
 
     static void disable(Context context) {
@@ -95,7 +95,7 @@ public final class WatchNotificationReceiver extends BroadcastReceiver {
         }
     }
 
-    static void refresh(Context context, boolean showAgain) throws JSONException {
+    private static void refresh(Context context, boolean showAgain, boolean renewedVisit) throws JSONException {
         synchronized (VenueReceiver.LOCK) {
             boolean inside = insideEnabledVenue(context);
             synchronized (WatchResultReceiver.LOCK) {
@@ -107,14 +107,16 @@ public final class WatchNotificationReceiver extends BroadcastReceiver {
                     }
                     return;
                 }
-                var round = NotificationRound.read(inbox.getString(SESSION_KEY, null));
+                String previous = inbox.getString(SESSION_KEY, null);
+                var round = renewedVisit ? null : NotificationRound.read(previous);
                 if (round != null && !showAgain) return;
                 if (round == null) {
                     round = new NotificationRound(UUID.randomUUID().toString(), 0, 0);
                     if (!inbox.edit().putString(SESSION_KEY, round.json().toString()).commit()) {
-                        inbox.edit().remove(SESSION_KEY).commit();
+                        inbox.edit().putString(SESSION_KEY, previous).commit();
                         throw new IllegalStateException("Cannot store notification session");
                     }
+                    if (renewedVisit) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
                 }
                 show(context, round);
             }
@@ -122,9 +124,13 @@ public final class WatchNotificationReceiver extends BroadcastReceiver {
     }
 
     static void onVenueChanged(Context context) {
+        onVenueChanged(context, false);
+    }
+
+    static void onVenueChanged(Context context, boolean renewedVisit) {
         if (!enabled(context)) return;
         try {
-            refresh(context, false);
+            refresh(context, false, renewedVisit);
         } catch (RuntimeException | JSONException exception) {
             Log.w("WatchNotification", "Unable to refresh venue notification");
         }

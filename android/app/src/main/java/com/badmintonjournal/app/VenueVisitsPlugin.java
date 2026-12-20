@@ -42,7 +42,12 @@ public class VenueVisitsPlugin extends Plugin {
                 VenueStore store = new VenueStore(getContext());
                 JSObject data = permissions();
                 data.put("venues", values(store.read("venues")));
-                data.put("monitorError", store.read("status").optBoolean("error"));
+                JSONObject status = store.read("status");
+                data.put("monitorError", status.optBoolean("error"));
+                data.put("monitorErrorCode", status.optInt("errorCode"));
+                data.put("locationEnabled", VenueReceiver.locationEnabled(getContext()));
+                data.put("registeredAt", status.optLong("registeredAt"));
+                data.put("lastEvents", store.read("lastEvents"));
                 data.put("preset", VenuePreset.read(getContext()));
                 call.resolve(data);
             } catch (IOException | JSONException exception) {
@@ -72,6 +77,12 @@ public class VenueVisitsPlugin extends Plugin {
         Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", getContext().getPackageName(), null));
         getActivity().startActivity(intent);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openLocationSettings(PluginCall call) {
+        getActivity().startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
         call.resolve();
     }
 
@@ -263,24 +274,14 @@ public class VenueVisitsPlugin extends Plugin {
             }
             changingVenue = true;
             try {
-                VenueStore store = new VenueStore(getContext());
-                JSONObject enabled = store.read("venues");
-                Iterator<String> ids = enabled.keys();
-                while (ids.hasNext()) {
-                    if (!enabled.getJSONObject(ids.next()).optBoolean("enabled")) ids.remove();
-                }
-                VenueReceiver.register(getContext(), enabled).addOnCompleteListener(task -> {
+                VenueReceiver.restoreRegistration(getContext(), true).addOnCompleteListener(task -> {
                     synchronized (VenueReceiver.LOCK) {
                         changingVenue = false;
-                        if (!task.isSuccessful()) {
-                            call.reject("체류 감지를 다시 시작하지 못했어요.");
-                            return;
-                        }
-                        try {
-                            store.write("status", new JSONObject());
+                        if (task.isSuccessful()) {
                             call.resolve();
-                        } catch (RuntimeException exception) {
-                            call.reject("감지 상태를 저장하지 못했어요.");
+                        } else {
+                            VenueMonitorWorker.schedule(getContext());
+                            call.reject("체류 감지를 다시 시작하지 못했어요.");
                         }
                     }
                 });
