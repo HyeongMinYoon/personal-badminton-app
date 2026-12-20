@@ -31,14 +31,14 @@ const SCORE_LABEL: Record<MatchResult, string> = { win: '상대 팀 점수', los
 /** 경기 한 판의 입력 화면. 승패와 패한 팀 점수만으로 저장할 수 있고 선수는 비워둘 수 있다. */
 export function MatchForm({ match, people, placeLabel, onAddPerson, onSave, onDelete }: Props) {
   const [result, setResult] = useState<MatchResult | null>(match?.result ?? null);
-  const [score, setScore] = useState(match ? String(match.loserScore) : '');
+  const [score, setScore] = useState(match?.loserScore?.toString() ?? '');
   const [partnerId, setPartnerId] = useState<string | null>(match?.partnerId ?? null);
   const [opponentIds, setOpponentIds] = useState<string[]>(match?.opponentIds ?? []);
   const [newName, setNewName] = useState('');
   const resultRefs = useRef<Partial<Record<MatchResult, HTMLButtonElement | null>>>({});
 
   const loserScore = parseLoserScore(score);
-  const ready = result !== null && loserScore !== null;
+  const ready = result !== null && (loserScore !== null || (match?.loserScore === null && score === ''));
 
   // 라디오 묶음의 키보드 조작: 방향키로 승과 패를 오가며 고른다.
   const onResultKey = (e: KeyboardEvent) => {
@@ -63,7 +63,7 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave, onDe
   };
 
   const save = () => {
-    if (result === null || loserScore === null) return;
+    if (result === null || !ready) return;
     // 이름을 적어두고 추가를 누르지 않았어도 그 사람이 장소에 등록되도록 한다.
     if (newName.trim()) onAddPerson(newName);
     onSave({ result, loserScore, partnerId, opponentIds });
@@ -106,7 +106,7 @@ export function MatchForm({ match, people, placeLabel, onAddPerson, onSave, onDe
       </div>
       {/* 전체 점수(우리 팀–상대 팀). 값이 없을 때도 자리를 유지해 아래 내용이 밀리지 않게 한다. */}
       <p className="match-form__preview" aria-live="polite">
-        {ready && (
+        {result !== null && loserScore !== null && (
           <>
             <span className="visually-hidden">전체 점수, 우리 팀–상대 팀 순서 </span>
             {scoreText(result, loserScore)}

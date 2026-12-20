@@ -1,8 +1,9 @@
-import { parseData, SCHEMA_VERSION, STORAGE_KEY } from './storage';
+import type { Activity } from './activities';
+import { parseData, saveData, SCHEMA_VERSION, STORAGE_KEY, type AppData } from './storage';
 
 const FORMAT = 'personal-badminton-app-backup';
 const BACKUP_VERSION = 1;
-const COLLECTIONS = ['activities', 'matches', 'people', 'expenses', 'basics', 'exercises'] as const;
+const COLLECTIONS = ['activities', 'matches', 'people', 'expenses', 'basics', 'exercises', 'receivedVenueVisits', 'receivedWatchResults'] as const;
 
 export function exportBackup(store: Pick<Storage, 'getItem'> = localStorage): string | null {
   const source = store.getItem(STORAGE_KEY);
@@ -32,9 +33,10 @@ export function readBackup(file: string) {
   for (const key of COLLECTIONS) {
     if (!(key in source)) continue; // 예전 버전에는 뒤에 추가된 목록이 없을 수 있다.
     const list = source[key];
-    if (!Array.isArray(list) || list.length !== data[key].length) throw new Error('백업에 읽을 수 없는 기록이 있습니다.');
+    const parsedList = data[key];
+    if (!Array.isArray(list) || !parsedList || list.length !== parsedList.length) throw new Error('백업에 읽을 수 없는 기록이 있습니다.');
     for (const [index, item] of list.entries()) {
-      const parsed = data[key][index];
+      const parsed = parsedList[index];
       const unchanged = isRecord(item) && isRecord(parsed)
         ? Object.entries(item).every(([field, value]) => JSON.stringify(parsed[field]) === JSON.stringify(value))
         : item === parsed;
@@ -66,4 +68,22 @@ export function restoreBackup(file: string, store: Pick<Storage, 'getItem' | 'se
   }
   // 단일 키에 한 번만 기록한다. Web Storage는 쓰기에 실패하면 이전 값을 유지한다.
   store.setItem(STORAGE_KEY, backup.source);
+}
+
+export function updateSavedGameTotals(
+  change: (activities: Activity[]) => Activity[],
+  store: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+): AppData | null {
+  const file = exportBackup(store);
+  if (file === null) return null;
+  const backup = readBackup(file);
+  const previous = backup.data.activities;
+  const next = change(previous);
+  if (next === previous) return null;
+  const original: AppData = JSON.parse(backup.source);
+  // Keep every existing record and change only the requested total fields.
+  const written = { ...original, activities: original.activities.map((row, index) =>
+    next[index] === previous[index] ? row : { ...row, gameTotal: next[index].gameTotal }) };
+  if (!saveData(written, store)) throw new Error('경기 수를 기기에 저장하지 못했어요.');
+  return { ...backup.data, activities: next };
 }
