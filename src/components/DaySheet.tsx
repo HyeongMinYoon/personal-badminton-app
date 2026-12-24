@@ -3,6 +3,7 @@ import { addableTypes, displayPlace, TYPE_LABEL, type Activity, type ActivityTyp
 import { formatKoreanDate, type ISODate } from '../lib/date';
 import { shownGameTotal } from '../lib/gameTotals';
 import { trainingSummary } from '../lib/training';
+import { DeleteButton } from './DeleteButton';
 import { ChevronLeft, ChevronRight, Close } from './icons';
 
 interface Props {
@@ -14,13 +15,15 @@ interface Props {
   /** 게임이나 훈련 활동을 눌러 상세 화면을 연다. */
   onOpen: (activity: Activity) => void;
   onAdd: (place: string, type: ActivityType) => void;
+  /** 자동으로 추가된 활동을 지운다. 상세 화면이 없는 레슨에서 쓴다. */
+  onDeleteAutomatic: (id: string) => void;
   onClose: () => void;
 }
 
 type Step = { name: 'list' } | { name: 'place' } | { name: 'type'; place: string };
 
 /** 날짜를 눌렀을 때 화면 아래에서 열리는 패널: 그날의 활동 목록과 활동 추가. */
-export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd, onClose }: Props) {
+export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd, onDeleteAutomatic, onClose }: Props) {
   const [step, setStep] = useState<Step>({ name: 'list' });
   const [customPlace, setCustomPlace] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -118,6 +121,9 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                   ) : (
                     <li key={a.id} className={`activity activity--${a.type}`}>
                       {main}
+                      {a.source === 'venue' && (
+                        <DeleteButton quiet question="자동 추가된 활동을 삭제할까요?" onConfirm={() => onDeleteAutomatic(a.id)} />
+                      )}
                     </li>
                   );
                 })}

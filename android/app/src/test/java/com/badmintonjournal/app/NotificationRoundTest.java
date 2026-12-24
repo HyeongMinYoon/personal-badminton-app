@@ -35,12 +35,29 @@ public class NotificationRoundTest {
         var active = new JSONObject()
             .put("home", new JSONObject().put("startedAt", 5_000))
             .put("other", new JSONObject().put("startedAt", 5_000));
-        assertFalse(WatchNotificationReceiver.insideEnabledVenue(venues, active));
+        assertFalse(WatchNotificationReceiver.insideGameVenue(venues, active));
         active.put("court", new JSONObject().put("startedAt", 10_000));
-        assertTrue(WatchNotificationReceiver.insideEnabledVenue(venues, active));
+        assertTrue(WatchNotificationReceiver.insideGameVenue(venues, active));
         active.put("court", new JSONObject().put("exitedAt", 20_000));
-        assertFalse(WatchNotificationReceiver.insideEnabledVenue(venues, active));
+        assertFalse(WatchNotificationReceiver.insideGameVenue(venues, active));
         active.put("court", new JSONObject().put("startedAt", 30_000));
-        assertTrue(WatchNotificationReceiver.insideEnabledVenue(venues, active));
+        assertTrue(WatchNotificationReceiver.insideGameVenue(venues, active));
+    }
+
+    @Test
+    public void lessonVenuesNeverAskForResultsEvenAfterAMissedGameExit() throws Exception {
+        for (String club : new String[] { "에이원", "에이원민턴" }) {
+            var venues = new JSONObject()
+                .put("court", new JSONObject().put("enabled", true).put("club", "수도클럽"))
+                .put("lesson", new JSONObject().put("enabled", true).put("club", club));
+            var active = new JSONObject().put("lesson", new JSONObject().put("startedAt", 20_000));
+            assertFalse(WatchNotificationReceiver.insideGameVenue(venues, active));
+            active.put("court", new JSONObject().put("startedAt", 10_000));
+            assertFalse(WatchNotificationReceiver.insideGameVenue(venues, active));
+            active.put("lesson", new JSONObject().put("exitedAt", 30_000));
+            assertFalse(WatchNotificationReceiver.insideGameVenue(venues, active));
+            active.put("court", new JSONObject().put("startedAt", 40_000));
+            assertTrue(WatchNotificationReceiver.insideGameVenue(venues, active));
+        }
     }
 }

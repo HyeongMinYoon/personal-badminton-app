@@ -12,6 +12,7 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import com.badmintonjournal.transport.WatchPacket;
+import java.util.Set;
 import java.util.UUID;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -22,6 +23,8 @@ public final class WatchNotificationReceiver extends BroadcastReceiver {
     private static final String ENABLED_KEY = "notifications-enabled";
     private static final String ACTION = "com.badmintonjournal.app.RECORD_NOTIFICATION_RESULT";
     private static final int NOTIFICATION_ID = 230;
+    /** Lesson-only clubs never ask for match results. Keep in step with LESSON_PLACES in activities.ts. */
+    private static final Set<String> LESSON_CLUBS = Set.of("에이원", "에이원민턴");
 
     static boolean allowed(Context context) {
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -76,28 +79,35 @@ public final class WatchNotificationReceiver extends BroadcastReceiver {
         }
     }
 
-    static boolean insideEnabledVenue(JSONObject venues, JSONObject active) {
+    static boolean insideGameVenue(JSONObject venues, JSONObject active) {
+        long lastGameArrival = 0;
+        long lastLesson = 0;
         for (var keys = active.keys(); keys.hasNext();) {
             String id = keys.next();
             var venue = venues.optJSONObject(id);
             var visit = active.optJSONObject(id);
-            if (venue != null && venue.optBoolean("enabled") && visit != null
-                && visit.optLong("startedAt") > 0 && !visit.has("exitedAt")) return true;
+            if (venue == null || !venue.optBoolean("enabled") || visit == null) continue;
+            if (LESSON_CLUBS.contains(venue.optString("club").trim())) {
+                lastLesson = Math.max(lastLesson, visit.optLong("exitedAt", visit.optLong("startedAt")));
+            } else if (!visit.has("exitedAt")) {
+                lastGameArrival = Math.max(lastGameArrival, visit.optLong("startedAt"));
+            }
         }
-        return false;
+        // Being at a lesson venue later than a game arrival means that the game venue's exit was missed.
+        return lastGameArrival > lastLesson;
     }
 
-    static boolean insideEnabledVenue(Context context) throws JSONException {
+    static boolean insideGameVenue(Context context) throws JSONException {
         if (!VenueReceiver.canMonitor(context)) return false;
         synchronized (VenueReceiver.LOCK) {
             var store = new VenueStore(context);
-            return insideEnabledVenue(store.read("venues"), store.read("active"));
+            return insideGameVenue(store.read("venues"), store.read("active"));
         }
     }
 
     private static void refresh(Context context, boolean showAgain, boolean renewedVisit) throws JSONException {
         synchronized (VenueReceiver.LOCK) {
-            boolean inside = insideEnabledVenue(context);
+            boolean inside = insideGameVenue(context);
             synchronized (WatchResultReceiver.LOCK) {
                 var inbox = WatchResultReceiver.inbox(context);
                 if (!inside || !inbox.getBoolean(ENABLED_KEY, false) || !allowed(context)) {

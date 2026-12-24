@@ -58,6 +58,17 @@ export function addableTypes(place: string): ActivityType[] {
   return TRAINING_ONLY_PLACES.includes(displayPlace(place.trim())) ? ['training'] : ADDABLE_TYPES;
 }
 
+/**
+ * 레슨만 받으러 가는 장소. 이곳의 자동 방문 기록은 게임이 아니라 레슨으로 남긴다.
+ * 승패 알림도 띄우지 않으므로 WatchNotificationReceiver.java의 LESSON_CLUBS와 같게 둔다.
+ */
+const LESSON_PLACES = ['에이원'];
+
+/** 체육관 방문을 감지했을 때 추가할 활동 종류. */
+export function visitActivityType(club: string): ActivityType {
+  return LESSON_PLACES.includes(displayPlace(club.trim())) ? 'lesson' : 'game';
+}
+
 export function isActivityType(v: unknown): v is ActivityType {
   return typeof v === 'string' && (ACTIVITY_TYPES as readonly string[]).includes(v);
 }

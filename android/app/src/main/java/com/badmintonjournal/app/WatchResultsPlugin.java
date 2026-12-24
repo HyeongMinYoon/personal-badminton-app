@@ -80,7 +80,7 @@ public class WatchResultsPlugin extends Plugin {
         call.resolve(new JSObject()
             .put("enabled", WatchNotificationReceiver.enabled(context))
             .put("allowed", WatchNotificationReceiver.allowed(context))
-            .put("inside", WatchNotificationReceiver.insideEnabledVenue(context))
+            .put("inside", WatchNotificationReceiver.insideGameVenue(context))
             .put("visible", WatchNotificationReceiver.visible(context)));
     }
 

@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { createActivity } from './activities';
+import { createActivity, visitActivityType } from './activities';
 import { toISODate } from './date';
 import type { AppData } from './storage';
 
@@ -66,7 +66,7 @@ export function withVenueVisits(data: AppData, visits: readonly Visit[]): AppDat
     const id = `venue-${visit.id}`;
     if (received.has(visit.id) || activityIds.has(id)) continue;
     const arrived = new Date(visit.startedAt);
-    const activity = createActivity({ date: toISODate(arrived), type: 'game', place: visit.club }, arrived);
+    const activity = createActivity({ date: toISODate(arrived), type: visitActivityType(visit.club), place: visit.club }, arrived);
     added.push({ ...activity, id, source: 'venue' as const });
     received.add(visit.id);
   }

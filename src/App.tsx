@@ -449,6 +449,7 @@ export default function App() {
             matchCounts={counts}
             onOpen={(a) => setOpenId(a.id)}
             onAdd={addActivity}
+            onDeleteAutomatic={deleteAutomaticActivity}
             onClose={() => setSelected(null)}
           />
         )}

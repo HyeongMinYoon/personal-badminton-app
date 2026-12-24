@@ -77,7 +77,7 @@ export function VenuesPage() {
       <section className="backup venues">
         <a className="btn btn--quiet" href="./">캘린더로 돌아가기</a>
         <h1>자동 기록 설정</h1>
-        <p>등록한 체육관에서 1시간 머물면 연결된 클럽에 게임 활동이 추가돼요. 위치와 기록은 휴대폰에 저장돼요.</p>
+        <p>등록한 체육관에서 1시간 머물면 연결된 클럽에 게임 활동이 추가돼요. 에이원은 레슨으로 추가돼요. 위치와 기록은 휴대폰에 저장돼요.</p>
         {monitor && !monitor.precise && <>
           <p>체육관 방문을 감지하려면 정확한 위치를 허용해 주세요.</p>
           <button className="btn btn--tonal" type="button" disabled={busy} onClick={() => void run(async () => {

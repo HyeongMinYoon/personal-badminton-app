@@ -1,6 +1,6 @@
 ext {
-    journalVersionCode = 6
-    journalVersionName = '1.5'
+    journalVersionCode = 7
+    journalVersionName = '1.6'
     wearableServicesVersion = '19.0.0'
     minSdkVersion = 26
     compileSdkVersion = 36

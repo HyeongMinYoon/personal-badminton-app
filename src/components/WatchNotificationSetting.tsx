@@ -42,8 +42,8 @@ export function WatchNotificationSetting() {
       <h2>워치 승패 알림</h2>
       {status?.enabled ? (
         <p>{status.inside ? (status.visible ? '폰에 승패 알림이 떠 있어요.' : '현재 체육관에 있어요. 알림을 다시 보낼 수 있어요.')
-          : '켜져 있어요. 등록한 체육관에 들어가면 알림을 보내요.'}</p>
-      ) : <p>한 번 켜두면 등록한 체육관에 들어갈 때마다 알림을 보내요.</p>}
+          : '켜져 있어요. 등록한 체육관에 들어가면 알림을 보내요. 에이원은 제외돼요.'}</p>
+      ) : <p>한 번 켜두면 등록한 체육관에 들어갈 때마다 알림을 보내요. 에이원은 제외돼요.</p>}
       <button className="btn btn--tonal" type="button" disabled={busy || !status}
         onClick={() => void run(() => status?.enabled ? watchResults.disableNotification() : watchResults.enableNotification())}>
         {status?.enabled ? '워치 승패 알림 끄기' : '워치 승패 알림 켜기'}
