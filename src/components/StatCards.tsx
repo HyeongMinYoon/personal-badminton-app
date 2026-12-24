@@ -18,8 +18,8 @@ function percent(rate: number): number {
 }
 
 /** 평균 점수를 소수 한 자리로 쓴다. 예: 21.67 → 21.7 */
-function points(avg: number): string {
-  return avg.toFixed(1);
+function points(avg: number, scoredGames?: number): string {
+  return scoredGames === 0 ? '–' : avg.toFixed(1);
 }
 
 /**
@@ -44,11 +44,11 @@ export function StatCards({ stats, sort, onSortChange }: Props) {
             <dt className="stat-tiles__label">승률</dt>
           </div>
           <div className="stat-tiles__tile">
-            <dd className="stat-tiles__value">{points(total.avgFor)}</dd>
+            <dd className="stat-tiles__value">{points(total.avgFor, total.scoredGames)}</dd>
             <dt className="stat-tiles__label">평균 득점</dt>
           </div>
           <div className="stat-tiles__tile">
-            <dd className="stat-tiles__value">{points(total.avgAgainst)}</dd>
+            <dd className="stat-tiles__value">{points(total.avgAgainst, total.scoredGames)}</dd>
             <dt className="stat-tiles__label">평균 실점</dt>
           </div>
         </dl>
@@ -126,8 +126,8 @@ function PersonCard({
                     <span className="stat-table__bar" style={{ width: `${percent(r.winRate)}%` }} />
                   </span>
                 </td>
-                <td>{points(r.avgFor)}</td>
-                <td>{points(r.avgAgainst)}</td>
+                <td>{points(r.avgFor, r.scoredGames)}</td>
+                <td>{points(r.avgAgainst, r.scoredGames)}</td>
               </tr>
             ))}
           </tbody>

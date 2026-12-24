@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { addableTypes, displayPlace, TYPE_LABEL, type Activity, type ActivityType } from '../lib/activities';
 import { formatKoreanDate, type ISODate } from '../lib/date';
+import { shownGameTotal } from '../lib/gameTotals';
 import { trainingSummary } from '../lib/training';
+import { DeleteButton } from './DeleteButton';
 import { ChevronLeft, ChevronRight, Close } from './icons';
 
 interface Props {
@@ -13,13 +15,15 @@ interface Props {
   /** 게임이나 훈련 활동을 눌러 상세 화면을 연다. */
   onOpen: (activity: Activity) => void;
   onAdd: (place: string, type: ActivityType) => void;
+  /** 자동으로 추가된 활동을 지운다. 상세 화면이 없는 레슨에서 쓴다. */
+  onDeleteAutomatic: (id: string) => void;
   onClose: () => void;
 }
 
 type Step = { name: 'list' } | { name: 'place' } | { name: 'type'; place: string };
 
 /** 날짜를 눌렀을 때 화면 아래에서 열리는 패널: 그날의 활동 목록과 활동 추가. */
-export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd, onClose }: Props) {
+export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd, onDeleteAutomatic, onClose }: Props) {
   const [step, setStep] = useState<Step>({ name: 'list' });
   const [customPlace, setCustomPlace] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -86,11 +90,12 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
             ) : (
               <ul className="sheet__list">
                 {activities.map((a) => {
+                  const total = shownGameTotal(a, matchCounts.get(a.id) ?? 0);
                   const main = (
                     <span className="activity__main">
                       <span className="activity__type">
                         <span className={`dot dot--${a.type}`} />
-                        {TYPE_LABEL[a.type]}
+                        {TYPE_LABEL[a.type]}{a.source === 'venue' ? ' · 자동' : ''}
                       </span>
                       <span className="activity__place">{a.place ? displayPlace(a.place) : '장소 없음'}</span>
                       {a.type === 'training' && trainingSummary(a) && <span className="activity__note">{trainingSummary(a)}</span>}
@@ -102,7 +107,10 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                       <button className={`activity activity--open activity--${a.type}`} type="button" onClick={() => onOpen(a)}>
                         {main}
                         {a.type === 'game' ? (
-                          <span className="activity__count">{matchCounts.get(a.id) ?? 0} 게임</span>
+                          <span className="activity__count">
+                            {a.gameTotal?.kind === 'review' && a.gameTotal.count > total.count
+                              ? '추정 확인' : `${total.approximate ? '약 ' : ''}${total.count} 게임`}
+                          </span>
                         ) : (
                           <span className="activity__arrow">
                             <ChevronRight />
@@ -113,6 +121,9 @@ export function DaySheet({ date, activities, places, matchCounts, onOpen, onAdd,
                   ) : (
                     <li key={a.id} className={`activity activity--${a.type}`}>
                       {main}
+                      {a.source === 'venue' && (
+                        <DeleteButton quiet question="자동 추가된 활동을 삭제할까요?" onConfirm={() => onDeleteAutomatic(a.id)} />
+                      )}
                     </li>
                   );
                 })}

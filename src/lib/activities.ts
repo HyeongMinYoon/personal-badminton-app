@@ -1,5 +1,6 @@
 import type { ISODate } from './date';
 import type { GymEntry } from './gym';
+import type { GameTotal } from './gameTotals';
 
 export const ACTIVITY_TYPES = ['game', 'lesson', 'tournament', 'training'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -29,6 +30,8 @@ export interface Activity {
   drills?: Partial<Record<'wall' | 'grip', number>>;
   /** 헬스장에서 한 훈련의 종목 줄(종목, 횟수, 세트). 적지 않았으면 없다. */
   gym?: GymEntry[];
+  source?: 'venue';
+  gameTotal?: GameTotal;
 }
 
 export const DEFAULT_PLACES = ['수도클럽', 'REM²', '에이원', '신원클럽', '집', '헬스장'];
@@ -53,6 +56,17 @@ const TRAINING_ONLY_PLACES = ['집', '헬스장'];
 /** 그 장소에서 추가할 수 있는 활동 종류. 집과 헬스장은 훈련뿐이다. */
 export function addableTypes(place: string): ActivityType[] {
   return TRAINING_ONLY_PLACES.includes(displayPlace(place.trim())) ? ['training'] : ADDABLE_TYPES;
+}
+
+/**
+ * 레슨만 받으러 가는 장소. 이곳의 자동 방문 기록은 게임이 아니라 레슨으로 남긴다.
+ * 승패 알림도 띄우지 않으므로 WatchNotificationReceiver.java의 LESSON_CLUBS와 같게 둔다.
+ */
+const LESSON_PLACES = ['에이원'];
+
+/** 체육관 방문을 감지했을 때 추가할 활동 종류. */
+export function visitActivityType(club: string): ActivityType {
+  return LESSON_PLACES.includes(displayPlace(club.trim())) ? 'lesson' : 'game';
 }
 
 export function isActivityType(v: unknown): v is ActivityType {
